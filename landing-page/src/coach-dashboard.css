@@ -5,6 +5,9 @@
 .coach-sidebar nav{display:grid;gap:6px}
 .coach-sidebar nav a,.coach-nav-disabled{display:flex;align-items:center;gap:14px;min-height:48px;padding:10px 12px;font-size:13px;font-weight:800}
 .coach-nav-active{color:#e8ff2f;background:#192333;border-right:2px solid #e8ff2f}
+.coach-nav-link{color:#9aabc0;border-right:2px solid transparent}
+.coach-nav-link:hover{color:#e8ff2f;background:#151f2d}
+.coach-nav-link span{font:600 11px Oswald,sans-serif;color:#6ebcff}
 .coach-nav-active span{font-size:19px}
 .coach-nav-disabled{color:#718096}
 .coach-nav-disabled>span{color:#53647b;font:600 11px Oswald,sans-serif}

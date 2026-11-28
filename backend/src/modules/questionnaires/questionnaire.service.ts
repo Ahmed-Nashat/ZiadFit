@@ -129,17 +129,14 @@ class QuestionnaireService {
   async reviewQuestionnaire({
     questionnaireId,
     coachId,
-    notes,
   }: {
     questionnaireId: string;
     coachId: string;
-    notes?: string;
   }) {
     const id = new Types.ObjectId(questionnaireId);
     const result = await this.questionnaireRepo.markReviewed({
       questionnaireId: id,
       viewerId: new Types.ObjectId(coachId),
-      notes,
     });
     if (!result) {
       const existing = await this.questionnaireRepo.findById({ id });

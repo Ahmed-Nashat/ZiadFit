@@ -23,10 +23,6 @@ const questionnaireSchema = new mongoose.Schema<IQuestionnaire>(
       type: mongoose.SchemaTypes.ObjectId,
       ref: "user",
     },
-    reviewNotes: {
-      type: String,
-      trim: true,
-    },
     answers: {
       primaryGoal: {
         type: String,

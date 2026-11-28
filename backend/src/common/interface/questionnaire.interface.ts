@@ -9,7 +9,6 @@ export interface IQuestionnaire {
   reviewedAt?: Date;
   acceptedAt?: Date;
   reviewedBy?: Types.ObjectId;
-  reviewNotes?: string;
   createdAt: Date;
   updatedAt: Date;
   answers: IQuestionnaireAnswers;

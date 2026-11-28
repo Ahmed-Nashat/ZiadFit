@@ -36,6 +36,6 @@ export const questionnaireDecisionSchema = () =>
         .regex(/^[a-f\d]{24}$/i, "Invalid questionnaire ID"),
     }),
     body: z
-      .strictObject({ notes: z.string().trim().min(1).max(2000).optional() })
+      .strictObject({})
       .default({}),
   });

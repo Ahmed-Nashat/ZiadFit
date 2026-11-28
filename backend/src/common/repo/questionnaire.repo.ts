@@ -63,12 +63,10 @@ export class QuestionnaireRepo extends BaseRepo<IQuestionnaire> {
 
   async markReviewed({
     viewerId,
-    notes,
     questionnaireId,
   }: {
     questionnaireId: Types.ObjectId;
     viewerId: Types.ObjectId;
-    notes?: string;
   }) {
     return this.findOneAndUpdate({
       filter: {
@@ -79,7 +77,6 @@ export class QuestionnaireRepo extends BaseRepo<IQuestionnaire> {
         status: questionnaireStatusEnum.reviewed,
         reviewedAt: new Date(),
         reviewedBy: viewerId,
-        ...(notes !== undefined ? { reviewNotes: notes } : {}),
       },
     });
   }

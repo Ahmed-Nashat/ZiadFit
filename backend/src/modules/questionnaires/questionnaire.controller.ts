@@ -36,7 +36,6 @@ questionnaireRouter.patch(
     data: await questionnaireService.reviewQuestionnaire({
       questionnaireId: req.validate.params.questionnaireId,
       coachId: String(req.user!._id),
-      notes: req.validate.body.notes,
     }),
   })),
 );
