@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { fallback } from "./content";
 import "./style.css";
 import AuthPage from "./AuthPage";
+import AdminAuthPage from "./AdminAuthPage";
 
 function Comparison({ item, index, total, labels }) {
   const [value, setValue] = useState(50);
@@ -389,5 +390,6 @@ function App() {
     </>
   );
 }
-const authRoute = ["/login", "/register"].includes(window.location.pathname.replace(/\/$/, ""));
-createRoot(document.getElementById("root")).render(authRoute ? <AuthPage /> : <App />);
+const path = window.location.pathname.replace(/\/$/, "");
+const authRoute = ["/login", "/register"].includes(path);
+createRoot(document.getElementById("root")).render(path === "/admin/login" ? <AdminAuthPage /> : authRoute ? <AuthPage /> : <App />);
