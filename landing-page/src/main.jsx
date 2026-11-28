@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { fallback } from "./content";
 import "./style.css";
+import AuthPage from "./AuthPage";
 
 function Comparison({ item, index, total, labels }) {
   const [value, setValue] = useState(50);
@@ -131,6 +132,7 @@ function App() {
     <>
       <main id="top">
         <section className="hero wrap">
+          <div className="landing-auth-link"><a href="/login">عندك حساب؟ سجّل دخولك ←</a></div>
           <div className="hero-backdrop" aria-hidden="true" dir="ltr">
             {data.brand}
           </div>
@@ -188,11 +190,14 @@ function App() {
             </div>
           </div>
         </section>
-        <div className="ticker" aria-hidden="true">
-          <div dir="ltr">
-            YOUR GOALS <span>✳</span> YOUR PLAN <span>✳</span> YOUR PROGRESS{" "}
-            <span>✳</span> YOUR GOALS <span>✳</span> YOUR PLAN <span>✳</span>{" "}
-            YOUR PROGRESS
+        <div className="ticker" aria-label="أهدافك، خطتك، تقدمك">
+          <div className="ticker-track" dir="ltr" aria-hidden="true">
+            {[0, 1].map((copy) => (
+              <div className="ticker-group" dir="rtl" key={copy}>
+                <span>أهدافك</span><i>✳</i><span>خطتك</span><i>✳</i><span>تقدمك</span><i>✳</i>
+                <span>أهدافك</span><i>✳</i><span>خطتك</span><i>✳</i><span>تقدمك</span><i>✳</i>
+              </div>
+            ))}
           </div>
         </div>
         <section className="section wrap" id="how">
@@ -361,7 +366,7 @@ function App() {
           <a className="logo" href="#top" dir="ltr">
             <span>{data.footer.top}</span>
             <b>
-              {data.footer.name}<span>.</span>
+              {data.footer.name.slice(0, -2)}<span>{data.footer.name.slice(-2)}</span>
             </b>
           </a>
           <a dir="ltr" href={`tel:${data.footer.phone.replace(/\s/g, "")}`}>
@@ -374,4 +379,5 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")).render(<App />);
+const authRoute = ["/login", "/register"].includes(window.location.pathname.replace(/\/$/, ""));
+createRoot(document.getElementById("root")).render(authRoute ? <AuthPage /> : <App />);
