@@ -15,6 +15,7 @@ import type { ITrainingPlan } from "../../common/interface/training-plan.interfa
 interface TrainingPlanData {
   clientId: string;
   title: string;
+  previousDayName?: string;
   days: {
     name: string;
     exercises: {
@@ -159,13 +160,21 @@ class TrainingPlanService {
       filter: { clientId },
     })) as HydratedDocument<ITrainingPlan> | null;
     const days = existing ? existing.toObject().days : [];
-    for (const day of incomingDays) {
-      const index = days.findIndex(
-        (existingDay) =>
-          normalizeDay(existingDay.name) === normalizeDay(day.name),
-      );
-      if (index === -1) days.push(day);
-      else days[index] = day;
+    if (data.previousDayName) {
+      if (incomingDays.length !== 1) throw new BadRequestException("Editing a day requires exactly one day");
+      const day = incomingDays[0]!;
+      const index = days.findIndex((existingDay) => normalizeDay(existingDay.name) === normalizeDay(data.previousDayName!));
+      if (index === -1) throw new NotFoundException("Training day not found");
+      if (days.some((existingDay, otherIndex) => otherIndex !== index && normalizeDay(existingDay.name) === normalizeDay(day.name))) {
+        throw new ConflictException("Another day already has this name");
+      }
+      days[index] = day;
+    } else {
+      for (const day of incomingDays) {
+        const index = days.findIndex((existingDay) => normalizeDay(existingDay.name) === normalizeDay(day.name));
+        if (index === -1) days.push(day);
+        else days[index] = day;
+      }
     }
     if (days.length > 7)
       throw new BadRequestException("A plan cannot have more than seven days");
@@ -255,6 +264,14 @@ class TrainingPlanService {
       options: { sort: { createdAt: -1, _id: -1 } },
     });
     return { ...result, data: await this.formatPlans(result.data) };
+  }
+
+  async getClientPlan(clientId: string) {
+    const id = new Types.ObjectId(clientId);
+    const client = await userRepo.findOne({ filter: { _id: id, role: roleEnum.client } });
+    if (!client) throw new NotFoundException("Client not found");
+    const plan = await trainingPlanRepo.findOne({ filter: { clientId: id } }) as HydratedDocument<ITrainingPlan> | null;
+    return plan ? (await this.formatPlans([plan]))[0] : null;
   }
 }
 

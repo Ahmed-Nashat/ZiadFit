@@ -2,6 +2,8 @@ import { z } from "zod";
 
 const objectId = z.string().regex(/^[a-f\d]{24}$/i, "Invalid ID");
 
+export const clientTrainingPlanSchema = () => z.object({ params: z.object({ clientId: objectId }) });
+
 export const deleteTrainingDaySchema = () => z.object({
   params: z.object({ clientId: objectId, dayName: z.string().trim().min(1).max(80) }),
 });
@@ -10,6 +12,7 @@ export const createTrainingPlanSchema = () => z.object({
   body: z.strictObject({
     clientId: objectId,
     title: z.string().trim().min(1).max(120),
+    previousDayName: z.string().trim().min(1).max(80).optional(),
     days: z.array(z.strictObject({
       name: z.string().trim().min(1).max(80),
       exercises: z.array(z.strictObject({
@@ -19,7 +22,7 @@ export const createTrainingPlanSchema = () => z.object({
         notes: z.string().trim().min(1).max(1000).optional(),
       })).min(1).max(50),
     })).min(1).max(7),
-  }),
+  }).refine((body) => !body.previousDayName || body.days.length === 1, "Editing a day requires exactly one day"),
 });
 
 export const listTrainingPlansSchema = () => z.object({

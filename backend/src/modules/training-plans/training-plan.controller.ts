@@ -12,9 +12,22 @@ import {
   createTrainingPlanSchema,
   listTrainingPlansSchema,
   deleteTrainingDaySchema,
+  clientTrainingPlanSchema,
 } from "./training-plan.validation.js";
 
 export const trainingPlanRouter = Router();
+
+trainingPlanRouter.get(
+  "/clients/:clientId",
+  authenticate,
+  roleBasedAccessMiddleware([roleEnum.coach]),
+  validator(clientTrainingPlanSchema),
+  respopnseFormatter(async (req: Request) => ({
+    status: 200,
+    msg: "Client training plan retrieved",
+    data: { plan: await trainingPlanService.getClientPlan(req.validate.params.clientId) },
+  })),
+);
 
 trainingPlanRouter.delete(
   "/:clientId/days/:dayName",
