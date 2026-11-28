@@ -61,7 +61,7 @@ const userSchema = new mongoose.Schema<IUser>(
       required: true,
     },
     credentialsChangedAt: Number,
-    paymentProof: { type: String, select: false },
+    paymentProof: { type: String, select: false, immutable: true },
   },
   {
     toObject: { virtuals: true },
