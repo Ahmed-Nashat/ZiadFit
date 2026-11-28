@@ -4,6 +4,7 @@ import express, {
   type Response,
 } from "express";
 import cors from "cors";
+import helmet from "helmet";
 import { dbConnection } from "./src/database/index.js";
 import * as routers from "./src/modules/index.js";
 import { errorHandler } from "./src/common/index.js";
@@ -11,6 +12,7 @@ import { cacheService } from "./src/common/services/cache.service.js";
 import { startSubscriptionReminderScheduler } from "./src/modules/subscriptions/subscription-reminders.js";
 
 const app = express();
+app.use(helmet());
 app.use("/auth/signup", express.json({ limit: "3mb" }));
 app.use(express.json(), cors());
 
