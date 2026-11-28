@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { clearCoachSession, getCoach, isAuthenticationError, logoutCoach } from "./coach-session";
 import "./coach-dashboard.css";
+import CoachOverview from "./CoachOverview";
 
 const upcoming = [["الطلبات", "01"], ["العملاء", "02"], ["الخطط والتمارين", "03"], ["التقدم والإحصائيات", "04"]];
 
@@ -37,15 +38,16 @@ export default function CoachDashboard() {
 
   return <div className="coach-shell" dir="rtl">
     <aside className="coach-sidebar">
-      <a className="logo coach-logo" href="/admin/dashboard" dir="ltr"><span>COACH</span><b>ZI<span>AD</span></b></a>
+      <a className="logo coach-logo" href="/admin/dashboard" dir="ltr" aria-label="ZiadFit"><b>ZIAD<span>FIT</span></b></a>
       <div className="coach-nav-label">لوحة الكوتش</div>
       <nav aria-label="قائمة لوحة الكوتش"><a className="coach-nav-active" href="/admin/dashboard" aria-current="page"><span>▦</span> الرئيسية</a>{upcoming.map(([label, number]) => <div className="coach-nav-disabled" key={number}><span>{number}</span>{label}<small>قريباً</small></div>)}</nav>
       <button className="coach-logout" type="button" onClick={logout} disabled={loggingOut}>{loggingOut ? "جاري تسجيل الخروج..." : "تسجيل الخروج ←"}</button>
     </aside>
     <main className="coach-main">
-      <header className="coach-topbar"><span>COACH PORTAL / OVERVIEW</span><div><small>حساب الكوتش</small><strong>{coach.firstName} {coach.lastName}</strong></div></header>
-      <section className="coach-welcome"><div className="coach-kicker">YOUR COACHING SPACE</div><h1>أهلاً يا كابتن،<br/><em>{coach.firstName}.</em></h1><p>كل اللي تحتاجه لمتابعة عملائك وإدارة رحلتهم هيكون هنا.</p><div className="coach-welcome-line"><span>COACH ZIAD</span><span>TRAIN. TRACK. PROGRESS.</span></div></section>
+      <header className="coach-topbar"><span>لوحة الكوتش / نظرة عامة</span><div><small>حساب الكوتش</small><strong>{coach.firstName} {coach.lastName}</strong></div></header>
+      <section className="coach-welcome"><div className="coach-kicker">مساحة الكوتش</div><h1>أهلاً يا كابتن،<br/><em>{coach.firstName}.</em></h1><p>كل اللي تحتاجه لمتابعة عملائك وإدارة رحلتهم هيكون هنا.</p><div className="coach-welcome-line"><span dir="ltr">COACH <bdi>{coach.firstName} {coach.lastName}</bdi></span><span>TRAIN. TRACK. PROGRESS.</span></div></section>
       {error && <div className="coach-error" role="alert">{error}</div>}
+      <CoachOverview />
     </main>
   </div>;
 }
