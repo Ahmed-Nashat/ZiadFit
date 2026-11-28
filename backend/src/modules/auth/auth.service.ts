@@ -187,16 +187,6 @@ class AuthService {
       );
     }
     await this.chacheService.del({ key: [triesKey] });
-    const loginUserKey = this.authHelpers.getLoginUserKey(user.id);
-    const isCachedUser = await this.chacheService.exists({ key: loginUserKey });
-    if (isCachedUser)
-      return await this.chacheService.get({ key: loginUserKey });
-
-    await this.chacheService.set({
-      key: loginUserKey,
-      value: user,
-      ttl: 30,
-    });
     return this.authHelpers.verifyLogin({ user, issuer });
   }
 
