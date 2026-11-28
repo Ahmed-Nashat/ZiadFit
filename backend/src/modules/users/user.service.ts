@@ -99,6 +99,7 @@ class UserService {
         firstName: 1,
         lastName: 1,
         email: 1,
+        phoneNumber: 1,
         gender: 1,
         DOB: 1,
         accountStatus: 1,
@@ -106,6 +107,7 @@ class UserService {
       },
     });
     if (!client) throw new exceptions.NotFoundException("Client not found");
+    if (client.phoneNumber) client.phoneNumber = this.security.dedecrypting(client.phoneNumber);
     return client;
   }
 

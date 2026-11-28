@@ -41,6 +41,17 @@ subscriptionRouter.get(
   })),
 );
 
+subscriptionRouter.get(
+  "/clients/:clientId",
+  authenticate,
+  roleBasedAccessMiddleware([roleEnum.coach]),
+  respopnseFormatter(async (req: Request) => ({
+    status: 200,
+    msg: "Client subscription retrieved",
+    data: await subscriptionService.getClientSubscription(String(req.params.clientId)),
+  })),
+);
+
 subscriptionRouter.put(
   "/clients/:clientId",
   authenticate,

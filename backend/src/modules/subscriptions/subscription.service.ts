@@ -92,6 +92,13 @@ class SubscriptionService {
     };
   }
 
+  async getClientSubscription(clientId: string) {
+    if (!isValidObjectId(clientId)) throw new exceptions.BadRequestException("Invalid client ID");
+    const client = await this.userRepo.findOne({ filter: { _id: new Types.ObjectId(clientId), role: roleEnum.client } });
+    if (!client) throw new exceptions.NotFoundException("Client not found");
+    return this.getSubscriptionStatus(clientId);
+  }
+
   async activateSubscription(
     clientId: string,
     coachId: string,

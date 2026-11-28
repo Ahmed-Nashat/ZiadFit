@@ -393,4 +393,4 @@ function App() {
 }
 const path = window.location.pathname.replace(/\/$/, "");
 const authRoute = ["/login", "/register"].includes(path);
-createRoot(document.getElementById("root")).render(path === "/admin/login" ? <AdminAuthPage /> : ["/admin/dashboard", "/admin/requests"].includes(path) ? <CoachDashboard page={path === "/admin/requests" ? "requests" : "overview"} /> : authRoute ? <AuthPage /> : <App />);
+createRoot(document.getElementById("root")).render(path === "/admin/login" ? <AdminAuthPage /> : ["/admin/dashboard", "/admin/requests", "/admin/clients"].includes(path) ? <CoachDashboard page={path === "/admin/requests" ? "requests" : path === "/admin/clients" ? "clients" : "overview"} /> : authRoute ? <AuthPage /> : <App />);

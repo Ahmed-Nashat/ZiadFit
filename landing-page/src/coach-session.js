@@ -49,6 +49,8 @@ export async function coachRequest(path, options = {}) {
   try { return await call(token); }
   catch (error) {
     if (!(error instanceof ApiError) || error.status !== 401) throw error;
+    const current = sessionStorage.getItem(accessKey);
+    if (current && current !== token) return call(current);
     token = await refresh();
     return call(token);
   }
