@@ -21,6 +21,15 @@ const signBody = () =>
       lastName: generalFields.name(),
       gender: generalFields.gender(),
       DOB: generalFields.DOB(),
+      paymentProof: z.string().max(2_800_000).refine((value) => {
+        const match = /^data:image\/(png|jpeg);base64,([A-Za-z0-9+/]+={0,2})$/.exec(value);
+        if (!match || !match[2] || match[2].length % 4 !== 0) return false;
+        const bytes = Buffer.from(match[2], "base64");
+        if (!bytes.length || bytes.length > 2 * 1024 * 1024 || bytes.toString("base64") !== match[2]) return false;
+        return match[1] === "png"
+          ? bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+          : bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+      }, "Upload a valid PNG or JPEG image no larger than 2 MB."),
     })
     .superRefine((data, ctx) => {
       if (data.cPassword !== data.password) {

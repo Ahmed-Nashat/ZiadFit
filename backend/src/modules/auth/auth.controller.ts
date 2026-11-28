@@ -74,7 +74,7 @@ authRouter.post(
   validator(authValidation.signupSchema),
   respopnseFormatter(
     async (req: Request, res: Response, next: NextFunction) => {
-      const user = await authService.createUser({ userData: req.body });
+      await authService.createUser({ userData: req.validate.body });
       return {
         status: 200,
         data: {},

@@ -14,6 +14,10 @@ import {
 import { roleEnum } from "../../common/enums/role.enum.js";
 import { HUser } from "../../database/index.js";
 import { clientNameSearchSchema } from "./user.validation.js";
+import { isValidObjectId } from "mongoose";
+import { questionnaireModel } from "../../database/models/questionnaire.model.js";
+import { userModel } from "../../database/models/user.model.js";
+import { exceptions } from "../../common/index.js";
 
 export const userRouter = Router();
 
@@ -61,6 +65,21 @@ userRouter.get(
 );
 
 // ---------------------- GET PENDING REQUESTS ---------------
+userRouter.get(
+  "/pending-requests/:questionnaireId/payment-proof",
+  authenticate,
+  roleBasedAccessMiddleware([roleEnum.coach]),
+  respopnseFormatter(async (req: Request) => {
+    const id = req.params.questionnaireId as string;
+    if (!isValidObjectId(id)) throw new exceptions.BadRequestException("Invalid questionnaire ID");
+    const questionnaire = await questionnaireModel.findById(id).select("clientId");
+    if (!questionnaire) throw new exceptions.NotFoundException("Questionnaire not found");
+    const client = await userModel.findById(questionnaire.clientId).select("+paymentProof");
+    if (!client?.paymentProof) throw new exceptions.NotFoundException("Payment proof not found");
+    return { status: 200, msg: "Payment proof retrieved", data: { paymentProof: client.paymentProof } };
+  }),
+);
+
 userRouter.get(
   "/pending-requests",
   authenticate,

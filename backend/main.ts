@@ -11,6 +11,7 @@ import { cacheService } from "./src/common/services/cache.service.js";
 import { startSubscriptionReminderScheduler } from "./src/modules/subscriptions/subscription-reminders.js";
 
 const app = express();
+app.use("/auth/signup", express.json({ limit: "3mb" }));
 app.use(express.json(), cors());
 
 await dbConnection();

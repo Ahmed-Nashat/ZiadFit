@@ -360,3 +360,6 @@
 .gender-options span { min-height: 50px; display: flex; align-items: center; justify-content: center; color: #cbd8e8; background: #0a101a; border: 1px solid #344258; }
 .gender-options input:checked + span { color: #e8ff2f; border-color: #e8ff2f; background: #18212c; }
 .gender-options input:focus-visible + span { outline: 2px solid #6ebcff; outline-offset: 2px; }
+.payment-upload input[type="file"]{padding:10px;cursor:pointer}
+.payment-upload input[type="file"]::file-selector-button{border:0;background:#405de5;color:#fff;padding:8px 12px;margin-inline-end:10px;cursor:pointer}
+.payment-upload small{color:#9aa6b8;line-height:1.7}

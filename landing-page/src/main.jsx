@@ -75,6 +75,11 @@ function FAQItem({ item }) {
   </div>;
 }
 function App() {
+  const [copyStatus, setCopyStatus] = useState("");
+  const copyPaymentNumber = async () => {
+    try { await navigator.clipboard.writeText("01021407790"); setCopyStatus("تم النسخ"); }
+    catch { setCopyStatus("انسخ الرقم يدوياً"); }
+  };
   const [data, setData] = useState(fallback),
     [selected, setSelected] = useState(0);
   const revealed = useRef(new WeakSet());
@@ -322,6 +327,11 @@ function App() {
                 ) : (
                   <span className="pending">{data.sections.pricing.unavailable}</span>
                 )}
+              </div>
+              <div className="payment-number">
+                <span>رقم التحويل</span>
+                <div className="payment-number-box"><strong dir="ltr">0102 140 7790</strong><button type="button" onClick={copyPaymentNumber}>نسخ</button></div>
+                <small role="status">{copyStatus || "بعد التحويل، ارفع صورة الإثبات عند إنشاء الحساب."}</small>
               </div>
               <a className="button full" href={register}>
                 {data.sections.pricing.subscribe} <span>↖</span>

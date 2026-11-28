@@ -59,6 +59,7 @@ export default function AuthPage() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [signedIn, setSignedIn] = useState(false);
+  const [paymentProof, setPaymentProof] = useState(null);
   const change = (event) => setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
   const switchMode = (next) => { setMode(next); setError(""); setMessage(""); };
 
@@ -68,7 +69,9 @@ export default function AuthPage() {
     setError(""); setMessage(""); setBusy(true);
     try {
       if (mode === "register") {
-        await request("signup", { firstName: form.firstName, lastName: form.lastName, email: form.email, phoneNumber: form.phoneNumber, password: form.password, cPassword: form.cPassword, DOB: form.DOB, gender: Number(form.gender) });
+        if (!paymentProof || !["image/jpeg", "image/png"].includes(paymentProof.type) || paymentProof.size > 2 * 1024 * 1024) throw new Error("ارفع صورة تحويل بصيغة JPG أو PNG بحجم لا يزيد عن ٢ ميجابايت.");
+        const proof = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(new Error("تعذر قراءة صورة التحويل.")); reader.readAsDataURL(paymentProof); });
+        await request("signup", { firstName: form.firstName, lastName: form.lastName, email: form.email, phoneNumber: form.phoneNumber, password: form.password, cPassword: form.cPassword, DOB: form.DOB, gender: Number(form.gender), paymentProof: proof });
         setMode("verify"); setMessage("بعتنالك كود التفعيل على الإيميل.");
       } else if (mode === "verify") {
         await request("confirm-email", { email: form.email, otp: form.otp });
@@ -113,6 +116,7 @@ export default function AuthPage() {
             {mode === "register" && <><Field label="رقم الهاتف" name="phoneNumber" type="tel" value={form.phoneNumber} onChange={change} required dir="ltr" placeholder="+201012345678" pattern="\+201[0125][0-9]{8}" title="اكتب رقم مصري بصيغة +201012345678"/><div className="auth-grid"><DatePicker value={form.DOB} onChange={change}/><fieldset className="auth-field auth-gender"><legend>النوع</legend><div className="gender-options">{[["0","ذكر"],["1","أنثى"]].map(([value,label]) => <label key={value}><input type="radio" name="gender" value={value} checked={form.gender === value} onChange={change}/><span>{label}</span></label>)}</div></fieldset></div></>}
             {["login", "register", "forgot"].includes(mode) && <Field label={mode === "forgot" ? "كلمة المرور الجديدة" : "كلمة المرور"} name="password" type="password" value={form.password} onChange={change} required minLength={8} maxLength={20} dir="ltr" autoComplete={mode === "login" ? "current-password" : "new-password"}/>}
             {["register", "forgot"].includes(mode) && <Field label="تأكيد كلمة المرور" name="cPassword" type="password" value={form.cPassword} onChange={change} required minLength={8} maxLength={20} dir="ltr" autoComplete="new-password"/>}
+            {mode === "register" && <label className="auth-field payment-upload"><span>صورة إثبات التحويل</span><input type="file" accept="image/jpeg,image/png" required onChange={(event) => setPaymentProof(event.target.files?.[0] || null)}/><small>ارفع صورة واضحة للتحويل بصيغة JPG أو PNG، بحد أقصى ٢ ميجابايت.</small></label>}
             {["verify", "reset"].includes(mode) && <Field label={`كود التأكيد — ${form.email}`} name="otp" value={form.otp} onChange={change} required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} dir="ltr" placeholder="000000" autoComplete="one-time-code"/>}
             {mode === "login" && <button className="auth-text-link auth-forgot" type="button" onClick={() => switchMode("forgot")}>نسيت كلمة المرور؟</button>}
             <button className="button full auth-submit" type="submit" disabled={busy}>{busy ? "جاري التحميل..." : ({login:"تسجيل الدخول",register:"إنشاء حساب",verify:"تفعيل الحساب",forgot:"إرسال الكود",reset:"تأكيد كلمة المرور"})[mode]} <span>←</span></button>

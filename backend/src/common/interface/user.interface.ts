@@ -14,4 +14,5 @@ export interface IUser {
   gender: enums.genderEnum;
   credentialsChangedAt?: number;
   DOB: Date;
+  paymentProof?: string;
 }
