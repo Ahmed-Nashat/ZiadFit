@@ -4,6 +4,7 @@ import { fallback } from "./content";
 import "./style.css";
 import AuthPage from "./AuthPage";
 import AdminAuthPage from "./AdminAuthPage";
+import CoachDashboard from "./CoachDashboard";
 
 function Comparison({ item, index, total, labels }) {
   const [value, setValue] = useState(50);
@@ -392,4 +393,4 @@ function App() {
 }
 const path = window.location.pathname.replace(/\/$/, "");
 const authRoute = ["/login", "/register"].includes(path);
-createRoot(document.getElementById("root")).render(path === "/admin/login" ? <AdminAuthPage /> : authRoute ? <AuthPage /> : <App />);
+createRoot(document.getElementById("root")).render(path === "/admin/login" ? <AdminAuthPage /> : path === "/admin/dashboard" ? <CoachDashboard /> : authRoute ? <AuthPage /> : <App />);
