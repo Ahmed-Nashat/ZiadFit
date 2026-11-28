@@ -15,6 +15,13 @@ import {
 
 export const exerciseRouter = Router();
 
+exerciseRouter.get(
+  "/muscle-groups",
+  authenticate,
+  roleBasedAccessMiddleware([roleEnum.coach]),
+  respopnseFormatter(async () => ({ status: 200, msg: "Muscle groups retrieved", data: await exerciseService.getMuscleGroups() })),
+);
+
 exerciseRouter.patch(
   "/:exerciseId/unarchive",
   authenticate,
@@ -94,6 +101,8 @@ exerciseRouter.get(
       req.validate.query.page,
       req.validate.query.limit,
       req.validate.query.muscleGroup,
+      req.validate.query.name,
+      req.validate.query.status,
     ),
   })),
 );
