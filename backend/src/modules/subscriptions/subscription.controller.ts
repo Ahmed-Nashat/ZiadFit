@@ -1,6 +1,6 @@
 import { Router, type Request } from "express";
 import { z } from "zod";
-import { authenticate } from "../../common/middleware/auth.js";
+import { authenticate, authenticateProfile } from "../../common/middleware/auth.js";
 import { roleBasedAccessMiddleware } from "../../common/middleware/authorization.js";
 import { respopnseFormatter } from "../../common/middleware/response.formatter.js";
 import { validator } from "../../common/middleware/vallidator.js";
@@ -30,7 +30,7 @@ subscriptionRouter.post(
 
 subscriptionRouter.get(
   "/me",
-  authenticate,
+  authenticateProfile,
   roleBasedAccessMiddleware([roleEnum.client]),
   respopnseFormatter(async (req: Request) => ({
     status: 200,
