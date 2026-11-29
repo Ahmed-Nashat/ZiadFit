@@ -33,7 +33,7 @@ export default function ClientAccount() {
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [workoutRevision, setWorkoutRevision] = useState(0);
-  const [activeTab, setActiveTab] = useState("subscription");
+  const [activeTab, setActiveTab] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -83,16 +83,20 @@ export default function ClientAccount() {
     catch (err) { if (isClientAuthError(err)) { clearClientSession(); window.location.replace("/login"); } else { setError("تعذر تسجيل الخروج. حاول مرة أخرى."); setBusy(false); } }
   }
 
+  const selectedTab = activeTab ?? ((plan || questionnaire?.status === "accepted") ? "plan" : questionnaire ? "progress" : "profile");
   const statusText = { pending: ["تم استلام استبيانك", "طلبك في انتظار مراجعة الكوتش."], reviewed: ["تمت مراجعة استبيانك", "الكوتش هيكون على تواصل معاك قبل تفعيل الاشتراك."], accepted: ["تم قبول استبيانك", "خطتك التدريبية تظهر هنا عند إضافتها."] };
   return <main className="client-account" dir="rtl"><header className="client-account-header"><a className="logo" href="/" dir="ltr"><b>ZIAD<span>FIT</span></b></a><button type="button" onClick={logout} disabled={busy || loading}>تسجيل الخروج ←</button></header><div className="client-account-content">
     {loading ? <p className="client-account-state" role="status">جاري تحميل حسابك...</p> : !profile ? <div className="client-account-card"><p role="alert">{error}</p><button className="button" type="button" onClick={() => setAttempt((value) => value + 1)}>حاول مرة أخرى</button><a href="/login">تسجيل الدخول</a></div> : <>
       <div className="client-account-heading"><span>حساب العميل</span><h1>أهلاً يا {profile.firstName}.</h1><p>تابع طلبك وخطتك مع الكوتش من هنا.</p></div>
+      {error && <div className="client-account-error" role="alert">{error}</div>}
+      {profile.accountStatus === 1 && <div className="client-account-notice">حسابك موقوف حالياً. تقدر تشوف خطتك السابقة، وتواصل مع الكوتش لمزيد من التفاصيل.</div>}
+      <section id="client-subscription" className="client-account-card"><span className="client-account-kicker">اشتراكك</span><h2>حالة الاشتراك</h2>{subscriptionError ? <><p role="alert">تعذر تحميل الاشتراك.</p><button type="button" className="client-account-refresh" onClick={() => setAttempt((value) => value + 1)}>حاول مرة أخرى</button></> : !subscription ? <p>جاري التحميل...</p> : <><p>{({ active: "اشتراكك نشط", expired: "انتهى اشتراكك", none: "لا يوجد اشتراك نشط بعد" })[subscription.status] || "حالة الاشتراك غير متاحة"}</p>{subscription.startAt && <p>تاريخ البداية: {new Intl.DateTimeFormat("ar-EG-u-nu-latn", { dateStyle: "medium", timeZone: "Africa/Cairo" }).format(new Date(subscription.startAt))}</p>}{subscription.endAt && <p>تاريخ النهاية: {new Intl.DateTimeFormat("ar-EG-u-nu-latn", { dateStyle: "medium", timeZone: "Africa/Cairo" }).format(new Date(subscription.endAt))}</p>}{subscription.status !== "active" && <p>تواصل مع الكوتش لتفعيل أو تجديد اشتراكك.</p>}</>}</section>
+      {questionnaire ? !plan && <section className="client-account-card"><span className="client-account-kicker">حالة الطلب</span><h2>{statusText[questionnaire.status]?.[0] || "حالة الطلب"}</h2><p>{statusText[questionnaire.status]?.[1] || "تواصل مع الكوتش لمعرفة حالة طلبك."}</p><button className="client-account-refresh" type="button" onClick={() => setAttempt((value) => value + 1)}>تحديث الحالة ↻</button></section> : profile.accountStatus !== 1 && <section className="client-account-card"><span className="client-account-kicker">خطوتك الأولى</span><h2>احكيلنا عنك</h2><p>إجاباتك بتساعد الكوتش يجهز خطة تناسبك. لو السؤال لا ينطبق عليك، اكتب «لا يوجد».</p><form className="client-questionnaire" onSubmit={submit}>{questions.map(([name, label, type, min, max]) => <label key={name}><span>{label}{!optional.has(name) && " *"}</span><input type={type} value={answers[name]} onChange={(event) => setAnswers((current) => ({ ...current, [name]: event.target.value }))} min={min} max={max} step={type === "number" ? (integers.has(name) ? "1" : "any") : undefined} required={!optional.has(name)} maxLength={type === "text" ? 1000 : undefined} dir={type === "number" ? "ltr" : undefined}/></label>)}<button className="button" type="submit" disabled={busy}>{busy ? "جاري الإرسال..." : "إرسال الاستبيان ←"}</button></form></section>}
       <div className="client-account-nav" role="tablist" aria-label="أقسام الحساب">{[
-        ["subscription", "الاشتراك"],
         ...((plan || questionnaire?.status === "accepted") ? [["plan", "خطتي"]] : []),
         ...((questionnaire || plan) ? [["progress", "تقدمي"], ["history", "السجل"], ["checkins", "تحديثاتي"]] : []),
         ["profile", "حسابي"],
-      ].map(([tab, label]) => <button key={tab} type="button" role="tab" id={`client-tab-${tab}`} aria-selected={activeTab === tab} aria-controls={`client-panel-${tab}`} tabIndex={activeTab === tab ? 0 : -1} onClick={() => setActiveTab(tab)} onKeyDown={(event) => {
+      ].map(([tab, label]) => <button key={tab} type="button" role="tab" id={`client-tab-${tab}`} aria-selected={selectedTab === tab} aria-controls={`client-panel-${tab}`} tabIndex={selectedTab === tab ? 0 : -1} onClick={() => setActiveTab(tab)} onKeyDown={(event) => {
         const tabs = Array.from(event.currentTarget.parentElement.querySelectorAll('[role="tab"]'));
         const index = tabs.indexOf(event.currentTarget);
         let next;
@@ -103,21 +107,15 @@ export default function ClientAccount() {
         else return;
         event.preventDefault(); tabs[next].focus(); tabs[next].click();
       }}>{label}</button>)}</div>
-      {error && <div className="client-account-error" role="alert">{error}</div>}
-      {profile.accountStatus === 1 && <div className="client-account-notice">حسابك موقوف حالياً. تقدر تشوف خطتك السابقة، وتواصل مع الكوتش لمزيد من التفاصيل.</div>}
-      <div role="tabpanel" id="client-panel-subscription" aria-labelledby="client-tab-subscription" hidden={activeTab !== "subscription"}>
-      <section id="client-subscription" className="client-account-card"><span className="client-account-kicker">اشتراكك</span><h2>حالة الاشتراك</h2>{subscriptionError ? <><p role="alert">تعذر تحميل الاشتراك.</p><button type="button" className="client-account-refresh" onClick={() => setAttempt((value) => value + 1)}>حاول مرة أخرى</button></> : !subscription ? <p>جاري التحميل...</p> : <><p>{({ active: "اشتراكك نشط", expired: "انتهى اشتراكك", none: "لا يوجد اشتراك نشط بعد" })[subscription.status] || "حالة الاشتراك غير متاحة"}</p>{subscription.startAt && <p>تاريخ البداية: {new Intl.DateTimeFormat("ar-EG-u-nu-latn", { dateStyle: "medium", timeZone: "Africa/Cairo" }).format(new Date(subscription.startAt))}</p>}{subscription.endAt && <p>تاريخ النهاية: {new Intl.DateTimeFormat("ar-EG-u-nu-latn", { dateStyle: "medium", timeZone: "Africa/Cairo" }).format(new Date(subscription.endAt))}</p>}{subscription.status !== "active" && <p>تواصل مع الكوتش لتفعيل أو تجديد اشتراكك.</p>}</>}</section>
-      {questionnaire ? !plan && <section className="client-account-card"><span className="client-account-kicker">حالة الطلب</span><h2>{statusText[questionnaire.status]?.[0] || "حالة الطلب"}</h2><p>{statusText[questionnaire.status]?.[1] || "تواصل مع الكوتش لمعرفة حالة طلبك."}</p><button className="client-account-refresh" type="button" onClick={() => setAttempt((value) => value + 1)}>تحديث الحالة ↻</button></section> : profile.accountStatus !== 1 && <section className="client-account-card"><span className="client-account-kicker">خطوتك الأولى</span><h2>احكيلنا عنك</h2><p>إجاباتك بتساعد الكوتش يجهز خطة تناسبك. لو السؤال لا ينطبق عليك، اكتب «لا يوجد».</p><form className="client-questionnaire" onSubmit={submit}>{questions.map(([name, label, type, min, max]) => <label key={name}><span>{label}{!optional.has(name) && " *"}</span><input type={type} value={answers[name]} onChange={(event) => setAnswers((current) => ({ ...current, [name]: event.target.value }))} min={min} max={max} step={type === "number" ? (integers.has(name) ? "1" : "any") : undefined} required={!optional.has(name)} maxLength={type === "text" ? 1000 : undefined} dir={type === "number" ? "ltr" : undefined}/></label>)}<button className="button" type="submit" disabled={busy}>{busy ? "جاري الإرسال..." : "إرسال الاستبيان ←"}</button></form></section>}
-      </div>
-      <div role="tabpanel" id="client-panel-plan" aria-labelledby="client-tab-plan" hidden={activeTab !== "plan"}>
+      <div role="tabpanel" id="client-panel-plan" aria-labelledby="client-tab-plan" hidden={selectedTab !== "plan"}>
       {(questionnaire?.status === "accepted" || plan || profile.accountStatus === 1) && <section id="client-plan" className="client-account-card"><span className="client-account-kicker">رحلتك</span><h2>خطتك التدريبية</h2>{planError ? <><p role="alert">{planError}</p><button className="client-account-refresh" type="button" onClick={() => setAttempt((value) => value + 1)}>إعادة المحاولة</button></> : !plan ? <p>لا توجد خطة متاحة حالياً.</p> : <><h3>{plan.title}</h3>{plan.days.length ? plan.days.map((day) => <div className="client-plan-day" key={day.name}><h4>{day.name}</h4>{day.exercises.map((exercise, index) => <div className="client-plan-exercise" key={`${exercise.exerciseName}-${index}`}><div><strong dir="auto">{exercise.exerciseName || "تمرين غير متاح"}</strong>{exercise.exerciseDetails?.muscleGroup && <span dir="auto">{exercise.exerciseDetails.muscleGroup}</span>}{exercise.exerciseDetails?.equipment && <span dir="auto">{exercise.exerciseDetails.equipment}</span>}{exercise.exerciseDetails?.instructions && <details><summary>تعليمات التمرين</summary><p dir="auto">{exercise.exerciseDetails.instructions}</p></details>}<span>{exercise.sets} مجموعات × {exercise.reps} تكرار</span>{exercise.notes && <p dir="auto">{exercise.notes}</p>}</div>{safeVideo(exercise.exerciseDetails?.videoUrl) && <a href={safeVideo(exercise.exerciseDetails.videoUrl)} target="_blank" rel="noopener noreferrer">الفيديو ↗</a>}</div>)}</div>) : <p>لم تُضف أيام للخطة بعد.</p>}</>}</section>}
       {profile.accountStatus !== 1 && (plan || subscriptionError) && <ClientWorkout plan={plan} subscription={subscription} subscriptionError={subscriptionError} onComplete={() => setWorkoutRevision((value) => value + 1)} onRetry={() => setAttempt((value) => value + 1)}/>}
       </div>
-      {(questionnaire || plan) && <ClientProgress plan={plan} workoutRevision={workoutRevision} activeTab={activeTab}/>}
-      <div role="tabpanel" id="client-panel-checkins" aria-labelledby="client-tab-checkins" hidden={activeTab !== "checkins"}>
+      {(questionnaire || plan) && <ClientProgress plan={plan} workoutRevision={workoutRevision} activeTab={selectedTab}/>}
+      <div role="tabpanel" id="client-panel-checkins" aria-labelledby="client-tab-checkins" hidden={selectedTab !== "checkins"}>
       {(questionnaire || plan) && <ClientCheckIns canSubmit={profile.accountStatus !== 1 && subscription?.status === "active"}/>}
       </div>
-      <div role="tabpanel" id="client-panel-profile" aria-labelledby="client-tab-profile" hidden={activeTab !== "profile"}>
+      <div role="tabpanel" id="client-panel-profile" aria-labelledby="client-tab-profile" hidden={selectedTab !== "profile"}>
       <ClientProfile profile={profile} onUpdated={() => setAttempt((value) => value + 1)}/>
       </div>
     </>}
