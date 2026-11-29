@@ -19,9 +19,39 @@ test("set validation and client authorization", () => {
   assert.equal(schema.safeParse({body:set}).success,true);
   assert.equal(schema.safeParse({body:{...set,reps:0}}).success,false);
   assert.equal(schema.safeParse({body:{...set,weightKg:-1}}).success,false);
+  const {weightKg: _weightKg,...withoutWeight}=set;
+  assert.equal(schema.safeParse({body:withoutWeight}).success,false);
   assert.equal(schema.safeParse({body:{...set,clientId}}).success,false);
   const authorize = roleBasedAccessMiddleware([roleEnum.client]);
   assert.throws(() => authorize({user:{role:roleEnum.coach}}, {}, () => {}),{status:403});
+});
+
+test("sets beyond the prescribed target and missing weights are rejected", async () => {
+  const find=workoutRepo.findOne, update=workoutRepo.findOneAndUpdate;
+  try {
+    workoutRepo.findOne=async()=>makeWorkout();
+    workoutRepo.findOneAndUpdate=async()=>{throw Error('invalid set was saved');};
+    await assert.rejects(workoutService.logSet(clientId,{...set,setNumber:4}),{status:400});
+    const {weightKg: _weightKg,...withoutWeight}=set;
+    await assert.rejects(workoutService.logSet(clientId,withoutWeight),{status:400});
+  } finally {workoutRepo.findOne=find;workoutRepo.findOneAndUpdate=update;}
+});
+
+test("only a legacy extra set can be removed from the active workout", async () => {
+  const find=workoutRepo.findOne, update=workoutRepo.findOneAndUpdate;
+  try {
+    const workout=makeWorkout(); workout.__v=2;
+    workout.exercises[0].sets.push({setNumber:4,reps:8,weightKg:20});
+    workoutRepo.findOne=async()=>workout;
+    workoutRepo.findOneAndUpdate=async({filter,update})=>{
+      assert.equal(filter.__v,2);
+      assert.deepEqual(update.$set.exercises[0].sets.map(s=>s.setNumber),[1]);
+      return new workoutModel({...workout.toObject(),...update.$set});
+    };
+    await assert.rejects(workoutService.removeExtraSet(clientId,{exerciseName:'Squat',setNumber:1}),{status:400});
+    const result=await workoutService.removeExtraSet(clientId,{exerciseName:'Squat',setNumber:4});
+    assert.equal(result.exercises[0].sets.length,1);
+  } finally {workoutRepo.findOne=find;workoutRepo.findOneAndUpdate=update;}
 });
 
 test("logging and correcting a set is scoped and uses optimistic locking", async () => {

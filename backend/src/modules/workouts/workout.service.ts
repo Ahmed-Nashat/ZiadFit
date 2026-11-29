@@ -159,19 +159,24 @@ class WorkoutService {
       _id: new Types.ObjectId(workoutId),
       clientId: new Types.ObjectId(clientId),
     };
+    const current = (await workoutRepo.findOne({ filter })) as HydratedDocument<IWorkout> | null;
+    if (!current) throw new NotFoundException("Workout not found");
+    if (current.status !== "inProgress") throw new ConflictException("Workout has already been completed");
+    const incomplete = current.exercises.some((exercise) => {
+      if (exercise.sets.length !== exercise.targetSets) return true;
+      const numbers = new Set(exercise.sets.map((set) => set.setNumber));
+      return numbers.size !== exercise.targetSets || Array.from({ length: exercise.targetSets }, (_, index) => index + 1).some((number) => !numbers.has(number)) || exercise.sets.some((set) => typeof set.weightKg !== "number" || !Number.isFinite(set.weightKg) || set.weightKg < 0);
+    });
+    if (!current.exercises.length || incomplete) throw new BadRequestException("Complete all prescribed sets and enter a weight for each before finishing");
     const workout = await workoutRepo.findOneAndUpdate({
-      filter: { ...filter, status: "inProgress" },
+      filter: { ...filter, status: "inProgress", __v: current.__v ?? { $exists: false } },
       update: {
         $set: { status: "completed", finishedAt: new Date() },
         $inc: { __v: 1 },
       },
       options: { runValidators: true },
     });
-    if (!workout) {
-      const existing = await workoutRepo.findOne({ filter });
-      if (!existing) throw new NotFoundException("Workout not found");
-      throw new ConflictException("Workout has already been completed");
-    }
+    if (!workout) throw new ConflictException("Workout changed while finishing. Please try again");
     return this.formatWorkout(workout);
   }
 
@@ -181,7 +186,7 @@ class WorkoutService {
       exerciseName: string;
       setNumber: number;
       reps: number;
-      weightKg?: number;
+      weightKg: number;
     },
   ) {
     const clientObjectId = new Types.ObjectId(clientId);
@@ -202,10 +207,12 @@ class WorkoutService {
         "More than one exercise has this name in the workout",
       );
     const exercise = matches[0]!;
+    if (!Number.isInteger(data.setNumber) || data.setNumber < 1 || data.setNumber > exercise.targetSets) throw new BadRequestException("Set number exceeds the prescribed sets");
+    if (typeof data.weightKg !== "number" || !Number.isFinite(data.weightKg) || data.weightKg < 0 || data.weightKg > 2000) throw new BadRequestException("A valid weight is required");
     const loggedSet = {
       setNumber: data.setNumber,
       reps: data.reps,
-      ...(data.weightKg !== undefined ? { weightKg: data.weightKg } : {}),
+      weightKg: data.weightKg,
     };
     const index = exercise.sets.findIndex(
       (item) => item.setNumber === data.setNumber,
@@ -227,6 +234,27 @@ class WorkoutService {
       throw new ConflictException(
         "Workout changed while saving. Please try again",
       );
+    return this.formatWorkout(updated);
+  }
+
+  async removeExtraSet(clientId: string, data: { exerciseName: string; setNumber: number }) {
+    const clientObjectId = new Types.ObjectId(clientId);
+    const workout = (await workoutRepo.findOne({ filter: { clientId: clientObjectId, status: "inProgress" } })) as HydratedDocument<IWorkout> | null;
+    if (!workout) throw new NotFoundException("No in-progress workout found");
+    const exercises = workout.toObject().exercises;
+    const matches = exercises.filter((exercise) => exercise.exerciseName.trim().toLowerCase() === data.exerciseName.trim().toLowerCase());
+    if (!matches.length) throw new NotFoundException("Exercise not found in this workout");
+    if (matches.length > 1) throw new ConflictException("More than one exercise has this name in the workout");
+    const exercise = matches[0]!;
+    if (data.setNumber <= exercise.targetSets) throw new BadRequestException("Only extra sets can be removed");
+    const index = exercise.sets.findIndex((set) => set.setNumber === data.setNumber);
+    if (index < 0) throw new NotFoundException("Set not found");
+    exercise.sets.splice(index, 1);
+    const updated = await workoutRepo.findOneAndUpdate({
+      filter: { _id: workout._id, clientId: clientObjectId, status: "inProgress", __v: workout.__v ?? { $exists: false } },
+      update: { $set: { exercises }, $inc: { __v: 1 } }, options: { runValidators: true },
+    });
+    if (!updated) throw new ConflictException("Workout changed while saving. Please try again");
     return this.formatWorkout(updated);
   }
 }

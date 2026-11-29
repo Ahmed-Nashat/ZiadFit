@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { clearClientSession, clientRequest, isClientAuthError } from "./client-session";
 import "./client-account.css";
+import ClientWorkout from "./ClientWorkout";
 
 const questions = [
   ["primaryGoal", "هدفك الأساسي", "text"], ["secondaryGoal", "هدف إضافي (اختياري)", "text"],
@@ -21,6 +22,8 @@ export default function ClientAccount() {
   const [questionnaire, setQuestionnaire] = useState(undefined);
   const [plan, setPlan] = useState(null);
   const [planError, setPlanError] = useState("");
+  const [subscription, setSubscription] = useState(null);
+  const [subscriptionError, setSubscriptionError] = useState(false);
   const [answers, setAnswers] = useState(initial);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -30,7 +33,7 @@ export default function ClientAccount() {
   useEffect(() => {
     let active = true;
     async function load() {
-      setLoading(true); setError(""); setPlanError("");
+      setLoading(true); setError(""); setPlanError(""); setSubscriptionError(false);
       try {
         const current = await clientRequest("/auth/me");
         if (current.role !== 0) { clearClientSession(); if (active) setError("هذه الصفحة مخصصة لحسابات العملاء."); return; }
@@ -39,6 +42,10 @@ export default function ClientAccount() {
         setProfile(current); setQuestionnaire(data.questionnaire);
         try { const result = await clientRequest("/training-plans/mine?page=1&limit=1"); if (active) setPlan(result.data[0] || null); }
         catch (err) { if (isClientAuthError(err)) throw err; if (active) setPlanError("تعذر تحميل الخطة. حاول مرة أخرى."); }
+        if (current.accountStatus !== 1) {
+          try { const result = await clientRequest("/subscription/me"); if (active) setSubscription(result); }
+          catch (err) { if (isClientAuthError(err)) throw err; if (active) setSubscriptionError(true); }
+        } else if (active) setSubscription(null);
       } catch (err) {
         if (!active) return;
         if (isClientAuthError(err)) { clearClientSession(); window.location.replace("/login"); return; }
@@ -81,6 +88,7 @@ export default function ClientAccount() {
       {profile.accountStatus === 1 && <div className="client-account-notice">حسابك موقوف حالياً. تقدر تشوف خطتك السابقة، وتواصل مع الكوتش لمزيد من التفاصيل.</div>}
       {questionnaire ? !plan && <section className="client-account-card"><span className="client-account-kicker">حالة الطلب</span><h2>{statusText[questionnaire.status]?.[0] || "حالة الطلب"}</h2><p>{statusText[questionnaire.status]?.[1] || "تواصل مع الكوتش لمعرفة حالة طلبك."}</p><button className="client-account-refresh" type="button" onClick={() => setAttempt((value) => value + 1)}>تحديث الحالة ↻</button></section> : profile.accountStatus !== 1 && <section className="client-account-card"><span className="client-account-kicker">خطوتك الأولى</span><h2>احكيلنا عنك</h2><p>إجاباتك بتساعد الكوتش يجهز خطة تناسبك. لو السؤال لا ينطبق عليك، اكتب «لا يوجد».</p><form className="client-questionnaire" onSubmit={submit}>{questions.map(([name, label, type, min, max]) => <label key={name}><span>{label}{!optional.has(name) && " *"}</span><input type={type} value={answers[name]} onChange={(event) => setAnswers((current) => ({ ...current, [name]: event.target.value }))} min={min} max={max} step={type === "number" ? (integers.has(name) ? "1" : "any") : undefined} required={!optional.has(name)} maxLength={type === "text" ? 1000 : undefined} dir={type === "number" ? "ltr" : undefined}/></label>)}<button className="button" type="submit" disabled={busy}>{busy ? "جاري الإرسال..." : "إرسال الاستبيان ←"}</button></form></section>}
       {(questionnaire?.status === "accepted" || plan || profile.accountStatus === 1) && <section className="client-account-card"><span className="client-account-kicker">رحلتك</span><h2>خطتك التدريبية</h2>{planError ? <><p role="alert">{planError}</p><button className="client-account-refresh" type="button" onClick={() => setAttempt((value) => value + 1)}>إعادة المحاولة</button></> : !plan ? <p>لا توجد خطة متاحة حالياً.</p> : <><h3>{plan.title}</h3>{plan.days.length ? plan.days.map((day) => <div className="client-plan-day" key={day.name}><h4>{day.name}</h4>{day.exercises.map((exercise, index) => <div className="client-plan-exercise" key={`${exercise.exerciseName}-${index}`}><div><strong dir="auto">{exercise.exerciseName || "تمرين غير متاح"}</strong><span>{exercise.sets} مجموعات × {exercise.reps} تكرار</span>{exercise.notes && <p dir="auto">{exercise.notes}</p>}</div>{safeVideo(exercise.exerciseDetails?.videoUrl) && <a href={safeVideo(exercise.exerciseDetails.videoUrl)} target="_blank" rel="noopener noreferrer">الفيديو ↗</a>}</div>)}</div>) : <p>لم تُضف أيام للخطة بعد.</p>}</>}</section>}
+      {profile.accountStatus !== 1 && (plan || subscriptionError) && <ClientWorkout plan={plan} subscription={subscription} subscriptionError={subscriptionError} onRetry={() => setAttempt((value) => value + 1)}/>}
     </>}
   </div></main>;
 }

@@ -5,7 +5,8 @@ import { validator } from "../../common/middleware/vallidator.js";
 import { respopnseFormatter } from "../../common/middleware/response.formatter.js";
 import { roleEnum } from "../../common/enums/role.enum.js";
 import { workoutService } from "./workout.service.js";
-import { coachWorkoutHistorySchema, finishWorkoutSchema, logWorkoutSetSchema, previousPerformanceSchema, startWorkoutSchema, workoutHistorySchema } from "./workout.validation.js";
+import { requireActiveSubscription } from "../../common/middleware/subscription.js";
+import { coachWorkoutHistorySchema, finishWorkoutSchema, logWorkoutSetSchema, previousPerformanceSchema, startWorkoutSchema, workoutHistorySchema, removeExtraSetSchema } from "./workout.validation.js";
 
 export const workoutRouter = Router();
 
@@ -30,21 +31,28 @@ workoutRouter.get("/history", authenticate, roleBasedAccessMiddleware([roleEnum.
     data: await workoutService.getWorkoutHistory(String(req.user!._id), req.validate.query.page, req.validate.query.limit),
   })));
 
-workoutRouter.patch("/:workoutId/finish", authenticate, roleBasedAccessMiddleware([roleEnum.client]), validator(finishWorkoutSchema),
+workoutRouter.patch("/:workoutId/finish", authenticate, roleBasedAccessMiddleware([roleEnum.client]), requireActiveSubscription, validator(finishWorkoutSchema),
   respopnseFormatter(async (req: Request) => ({
     status: 200,
     msg: "Workout completed",
     data: await workoutService.finishWorkout(String(req.user!._id), req.validate.params.workoutId),
   })));
 
-workoutRouter.put("/active/sets", authenticate, roleBasedAccessMiddleware([roleEnum.client]), validator(logWorkoutSetSchema),
+workoutRouter.put("/active/sets", authenticate, roleBasedAccessMiddleware([roleEnum.client]), requireActiveSubscription, validator(logWorkoutSetSchema),
   respopnseFormatter(async (req: Request) => ({
     status: 200,
     msg: "Workout set saved",
     data: await workoutService.logSet(String(req.user!._id), req.validate.body),
   })));
 
-workoutRouter.post("/start", authenticate, roleBasedAccessMiddleware([roleEnum.client]), validator(startWorkoutSchema),
+workoutRouter.delete("/active/sets", authenticate, roleBasedAccessMiddleware([roleEnum.client]), requireActiveSubscription, validator(removeExtraSetSchema),
+  respopnseFormatter(async (req: Request) => ({
+    status: 200,
+    msg: "Extra set removed",
+    data: await workoutService.removeExtraSet(String(req.user!._id), req.validate.body),
+  })));
+
+workoutRouter.post("/start", authenticate, roleBasedAccessMiddleware([roleEnum.client]), requireActiveSubscription, validator(startWorkoutSchema),
   respopnseFormatter(async (req: Request) => ({
     status: 201,
     msg: "Workout started",
