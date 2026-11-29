@@ -11,3 +11,4 @@
 @media(max-width:600px){.client-questionnaire{grid-template-columns:1fr}.client-account-heading{padding-top:32px}.client-account-header{height:70px}}
 
 .client-account-nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}.client-account-nav a{padding:10px 14px;background:#172130;border:1px solid #344258;color:#c5d0df;font-size:13px;text-decoration:none}.client-account-nav a:hover,.client-account-nav a:focus-visible{border-color:#e8ff2f;color:#e8ff2f}.client-account-card[id]{scroll-margin-top:20px}
+.client-plan-exercise details summary{color:#6ebcff;cursor:pointer;font-size:12px}.client-plan-exercise details p{white-space:pre-wrap}
