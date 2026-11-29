@@ -42,12 +42,38 @@ class ProgressService {
 
   async getSummary(clientId: string) {
     const id = new Types.ObjectId(clientId);
-    const [first, recent, checkInCount, completedWorkouts, latestWorkout] = await Promise.all([
+    const now = new Date();
+    const [first, recent, checkInCount, completedWorkouts, latestWorkout, exerciseCounts, periodCounts] = await Promise.all([
       checkInModel.findOne({ clientId: id }).sort({ createdAt: 1, _id: 1 }).select("weightKg createdAt").lean(),
       checkInModel.find({ clientId: id }).sort({ createdAt: -1, _id: -1 }).limit(12).select("weightKg createdAt").lean(),
       checkInModel.countDocuments({ clientId: id }),
       workoutModel.countDocuments({ clientId: id, status: "completed" }),
       workoutModel.findOne({ clientId: id, status: "completed" }).sort({ finishedAt: -1, _id: -1 }).select("finishedAt").lean(),
+      workoutModel.aggregate<{ count: number }>([
+        { $match: { clientId: id, status: "completed" } },
+        { $unwind: "$exercises" },
+        { $match: { "exercises.sets.0": { $exists: true } } },
+        { $count: "count" },
+      ]),
+      workoutModel.aggregate<{ lastWeek: number; thisMonth: number; lastMonth: number }>([
+        { $match: { clientId: id, status: "completed", finishedAt: { $type: "date", $lte: now } } },
+        { $set: {
+          weekStart: { $dateTrunc: { date: now, unit: "week", startOfWeek: "monday", timezone: "Africa/Cairo" } },
+          monthStart: { $dateTrunc: { date: now, unit: "month", timezone: "Africa/Cairo" } },
+        } },
+        { $group: {
+          _id: null,
+          lastWeek: { $sum: { $cond: [{ $and: [
+            { $gte: ["$finishedAt", { $dateSubtract: { startDate: "$weekStart", unit: "week", amount: 1, timezone: "Africa/Cairo" } }] },
+            { $lt: ["$finishedAt", "$weekStart"] },
+          ] }, 1, 0] } },
+          thisMonth: { $sum: { $cond: [{ $gte: ["$finishedAt", "$monthStart"] }, 1, 0] } },
+          lastMonth: { $sum: { $cond: [{ $and: [
+            { $gte: ["$finishedAt", { $dateSubtract: { startDate: "$monthStart", unit: "month", amount: 1, timezone: "Africa/Cairo" } }] },
+            { $lt: ["$finishedAt", "$monthStart"] },
+          ] }, 1, 0] } },
+        } },
+      ]),
     ]);
     const latest = recent[0];
     const previous = recent[1];
@@ -61,6 +87,8 @@ class ProgressService {
       changeFromPreviousKg: previous && latest ? change(latest.weightKg, previous.weightKg) : null,
       weightHistory: recent.reverse().map((entry) => ({ weightKg: entry.weightKg, recordedAt: entry.createdAt })),
       completedWorkouts,
+      completedExercises: exerciseCounts[0]?.count ?? 0,
+      workoutPeriods: { lastWeek: periodCounts[0]?.lastWeek ?? 0, thisMonth: periodCounts[0]?.thisMonth ?? 0, lastMonth: periodCounts[0]?.lastMonth ?? 0 },
       lastWorkoutAt: latestWorkout?.finishedAt ?? null,
     };
   }
@@ -68,6 +96,46 @@ class ProgressService {
   async getClientSummary(clientId: string) {
     const client = await this.getClient(clientId);
     return { clientName: `${client.firstName} ${client.lastName}`.trim(), ...await this.getSummary(clientId) };
+  }
+
+  async getClientExerciseSummary(clientId: string) {
+    const client = await this.getClient(clientId);
+    const result = await workoutModel.aggregate<{
+      comparableExercises: number;
+      averageChangePercent: number;
+      increased: number;
+      decreased: number;
+      unchanged: number;
+    }>([
+      { $match: { clientId: new Types.ObjectId(clientId), status: "completed", finishedAt: { $type: "date" } } },
+      { $unwind: "$exercises" },
+      { $unwind: "$exercises.sets" },
+      { $match: { "exercises.sets.weightKg": { $type: "number" } } },
+      { $group: { _id: { exerciseId: "$exercises.exerciseId", workoutId: "$_id" }, finishedAt: { $first: "$finishedAt" }, maxWeight: { $max: "$exercises.sets.weightKg" } } },
+      { $sort: { "_id.exerciseId": 1, finishedAt: -1, "_id.workoutId": -1 } },
+      { $group: { _id: "$_id.exerciseId", weights: { $push: "$maxWeight" }, count: { $sum: 1 } } },
+      { $match: { count: { $gte: 2 } } },
+      { $project: { latest: { $arrayElemAt: ["$weights", 0] }, previous: { $arrayElemAt: ["$weights", 1] } } },
+      { $match: { previous: { $gt: 0 } } },
+      { $project: { changePercent: { $multiply: [{ $divide: [{ $subtract: ["$latest", "$previous"] }, "$previous"] }, 100] } } },
+      { $group: {
+        _id: null,
+        comparableExercises: { $sum: 1 },
+        averageChangePercent: { $avg: "$changePercent" },
+        increased: { $sum: { $cond: [{ $gt: ["$changePercent", 0] }, 1, 0] } },
+        decreased: { $sum: { $cond: [{ $lt: ["$changePercent", 0] }, 1, 0] } },
+        unchanged: { $sum: { $cond: [{ $eq: ["$changePercent", 0] }, 1, 0] } },
+      } },
+    ]);
+    const summary = result[0];
+    return {
+      clientName: `${client.firstName} ${client.lastName}`.trim(),
+      comparableExercises: summary?.comparableExercises ?? 0,
+      averageChangePercent: summary ? Math.round(summary.averageChangePercent * 100) / 100 : null,
+      increased: summary?.increased ?? 0,
+      decreased: summary?.decreased ?? 0,
+      unchanged: summary?.unchanged ?? 0,
+    };
   }
 
   async getExerciseProgress(clientId: string, exerciseName: string) {

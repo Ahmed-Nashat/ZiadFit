@@ -11,6 +11,8 @@ import { HUser } from "../../database/index.js";
 import { AuthHelpers, authHelpers } from "../auth/auth.helpers.js";
 import { isValidObjectId, Types, type QueryFilter } from "mongoose";
 import { cacheService } from "../../common/services/cache.service.js";
+import { subscriptionModel } from "../../database/models/subscription.model.js";
+import { questionnaireModel } from "../../database/models/questionnaire.model.js";
 
 interface IUpdateUser {
   user: HUser;
@@ -33,6 +35,20 @@ class UserService {
   }
 
   // ---------------------- GET CLIENTS ------------------------
+  async getClientsNeedingPlan() {
+    return questionnaireModel.aggregate([
+      { $match: { status: enums.questionnaireStatusEnum.accepted } },
+      { $sort: { acceptedAt: 1, _id: 1 } },
+      { $lookup: { from: "trainingPlan", localField: "clientId", foreignField: "clientId", as: "plans" } },
+      { $match: { $expr: { $eq: [{ $size: { $ifNull: [{ $arrayElemAt: ["$plans.days", 0] }, []] } }, 0] } } },
+      { $lookup: { from: "user", localField: "clientId", foreignField: "_id", as: "client" } },
+      { $unwind: "$client" },
+      { $match: { "client.role": enums.roleEnum.client, "client.accountStatus": { $ne: enums.accountStatusEnum.suspended } } },
+      { $limit: 5 },
+      { $project: { _id: "$client._id", firstName: "$client.firstName", lastName: "$client.lastName" } },
+    ]);
+  }
+
   async searchClientsByName(name: string, page: number, limit: number) {
     const terms = name.trim().split(/\s+/).map((term) => {
       const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -52,6 +68,7 @@ class UserService {
     search,
     accountStatus,
     gender,
+    subscriptionStatus,
     page,
     limit,
   }: {
@@ -59,11 +76,18 @@ class UserService {
     limit?: number;
     search?: string;
     gender?: enums.genderEnum;
+    subscriptionStatus?: "active" | "expired" | "none";
     accountStatus?: enums.accountStatusEnum;
   } = {}): Promise<IPgginate<HUser>> {
     const filter: QueryFilter<IUser> = { role: enums.roleEnum.client };
     if (accountStatus !== undefined) filter.accountStatus = accountStatus;
     if (gender !== undefined) filter.gender = gender;
+    if (subscriptionStatus) {
+      const now = new Date();
+      const subscriptionFilter = subscriptionStatus === "active" ? { endAt: { $gt: now } } : subscriptionStatus === "expired" ? { endAt: { $lte: now } } : {};
+      const ids = await subscriptionModel.distinct("clientId", subscriptionFilter);
+      filter._id = subscriptionStatus === "none" ? { $nin: ids } : { $in: ids };
+    }
     if (search) {
       filter.$and = search.split(/\s+/).map((term) => {
         const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -112,9 +136,9 @@ class UserService {
   }
 
   // ---------------------- GET PENDING REQUESTS ---------------
-  async getPendingRequests(page?: number, limit?: number) {
+  async getPendingRequests(page?: number, limit?: number, status?: enums.questionnaireStatusEnum.pending | enums.questionnaireStatusEnum.reviewed) {
     const result = await this.questionnaireRepo.paggination({
-      filter: { status: { $in: [enums.questionnaireStatusEnum.pending, enums.questionnaireStatusEnum.reviewed] } },
+      filter: { status: status ?? { $in: [enums.questionnaireStatusEnum.pending, enums.questionnaireStatusEnum.reviewed] } },
       page,
       limit,
       select: ["clientId", "reviewedBy", "status", "answers", "submittedAt"],

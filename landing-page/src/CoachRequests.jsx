@@ -10,10 +10,11 @@ const expired = (error) => { if (!isAuthenticationError(error)) return false; cl
 
 export default function CoachRequests() {
   const [page, setPage] = useState(1);
+  const [status, setStatus] = useState("");
   const [version, setVersion] = useState(0);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [selectedId, setSelectedId] = useState(null);
+  const [selectedId, setSelectedId] = useState(() => new URLSearchParams(window.location.search).get("request"));
   const selectedIdRef = useRef(null);
   selectedIdRef.current = selectedId;
   const [error, setError] = useState("");
@@ -28,9 +29,10 @@ export default function CoachRequests() {
   useEffect(() => {
     let active = true;
     setLoading(true); setError("");
-    coachRequest(`/user/pending-requests?page=${page}&limit=10`).then((data) => { if (active) setResult(data); }).catch((err) => { if (active && !expired(err)) setError("تعذر تحميل الطلبات. حاول مرة أخرى."); }).finally(() => { if (active) setLoading(false); });
+    const query = new URLSearchParams({ page: String(page), limit: "10", ...(status ? { status } : {}) });
+    coachRequest(`/user/pending-requests?${query}`).then((data) => { if (active) setResult(data); }).catch((err) => { if (active && !expired(err)) setError("تعذر تحميل الطلبات. حاول مرة أخرى."); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [page, version]);
+  }, [page, version, status]);
 
   useEffect(() => { setProof(null); setProofError(""); setProofLoading(false); setMonths(1); setConfirming(false); }, [selectedId]);
   const selected = result?.data.find((request) => request._id === selectedId);
@@ -63,6 +65,7 @@ export default function CoachRequests() {
 
   return <section className="requests-page" aria-labelledby="requests-title">
     <div className="requests-heading"><div><span className="overview-eyebrow">متابعة الاشتراكات</span><h1 id="requests-title">طلبات العملاء</h1><p>راجع الإجابات وإثبات التحويل، وتواصل مع العميل قبل قبول الطلب.</p></div>{result && <span className="overview-badge">{result.meta.totalCount} طلبات</span>}</div>
+    <div className="request-filters" role="group" aria-label="تصفية الطلبات">{[["", "الكل"], ["pending", "طلبات جديدة"], ["reviewed", "تمت المراجعة"]].map(([value, label]) => <button type="button" key={value} className={status === value ? "selected" : ""} aria-pressed={status === value} disabled={actionBusy} onClick={() => { setStatus(value); setPage(1); setSelectedId(null); }}>{label}</button>)}</div>
     {error && <div className="coach-error" role="alert">{error} <button className="request-inline-button" type="button" onClick={() => setVersion((value) => value + 1)}>تحديث القائمة</button></div>}
     {success && <div className="request-success" role="status">{success}</div>}
     {loading && <div className="overview-state" role="status">جاري تحميل الطلبات...</div>}
