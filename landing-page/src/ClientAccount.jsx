@@ -4,6 +4,7 @@ import "./client-account.css";
 import ClientWorkout from "./ClientWorkout";
 import ClientProgress from "./ClientProgress";
 import ClientCheckIns from "./ClientCheckIns";
+import ClientProfile from "./ClientProfile";
 
 const questions = [
   ["primaryGoal", "هدفك الأساسي", "text"], ["secondaryGoal", "هدف إضافي (اختياري)", "text"],
@@ -92,6 +93,7 @@ export default function ClientAccount() {
       {profile.accountStatus !== 1 && (plan || subscriptionError) && <ClientWorkout plan={plan} subscription={subscription} subscriptionError={subscriptionError} onRetry={() => setAttempt((value) => value + 1)}/>}
       {questionnaire && <ClientProgress plan={plan}/>}
       {questionnaire && <ClientCheckIns canSubmit={profile.accountStatus !== 1 && subscription?.status === "active"}/>}
+      <ClientProfile profile={profile} onUpdated={() => setAttempt((value) => value + 1)}/>
     </>}
   </div></main>;
 }
