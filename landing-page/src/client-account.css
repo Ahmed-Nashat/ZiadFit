@@ -9,3 +9,5 @@
 .client-account-refresh{margin-top:18px;color:#e8ff2f}.client-account-state{padding:60px 0}
 .client-plan-day{margin-top:16px;padding:18px;background:#0c121d;border:1px solid #293649}.client-plan-day h4{margin:0 0 12px;color:#e8ff2f}.client-plan-exercise{display:flex;justify-content:space-between;gap:15px;padding:12px 0;border-top:1px solid #293649}.client-plan-exercise>div{display:grid;gap:5px;min-width:0}.client-plan-exercise strong{font-size:14px}.client-plan-exercise span,.client-plan-exercise p{color:#a8b4c6;font-size:12px;line-height:1.8;overflow-wrap:anywhere}.client-plan-exercise a{color:#6ebcff;font-size:12px;white-space:nowrap}
 @media(max-width:600px){.client-questionnaire{grid-template-columns:1fr}.client-account-heading{padding-top:32px}.client-account-header{height:70px}}
+
+.client-account-nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}.client-account-nav a{padding:10px 14px;background:#172130;border:1px solid #344258;color:#c5d0df;font-size:13px;text-decoration:none}.client-account-nav a:hover,.client-account-nav a:focus-visible{border-color:#e8ff2f;color:#e8ff2f}.client-account-card[id]{scroll-margin-top:20px}
