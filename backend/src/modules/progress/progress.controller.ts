@@ -4,6 +4,7 @@ import { roleBasedAccessMiddleware } from "../../common/middleware/authorization
 import { validator } from "../../common/middleware/vallidator.js";
 import { respopnseFormatter } from "../../common/middleware/response.formatter.js";
 import { roleEnum } from "../../common/enums/role.enum.js";
+import { requireActiveSubscription } from "../../common/middleware/subscription.js";
 import { progressService } from "./progress.service.js";
 import { coachDashboardService } from "./coach-dashboard.service.js";
 import { coachDashboardSchema, coachDashboardClientsSchema } from "./coach-dashboard.validation.js";
@@ -17,10 +18,10 @@ progressRouter.get("/coach/dashboard", authenticate, roleBasedAccessMiddleware([
 progressRouter.get("/coach/clients", authenticate, roleBasedAccessMiddleware([roleEnum.coach]), validator(coachDashboardClientsSchema),
   respopnseFormatter(async (req: Request) => ({ status: 200, msg: "Client progress retrieved", data: await coachDashboardService.getClients(req.validate.query, req.validate.query.page, req.validate.query.limit) })));
 
-progressRouter.post("/check-ins", authenticate, roleBasedAccessMiddleware([roleEnum.client]), validator(submitCheckInSchema),
+progressRouter.post("/check-ins", authenticate, roleBasedAccessMiddleware([roleEnum.client]), requireActiveSubscription, validator(submitCheckInSchema),
   respopnseFormatter(async (req: Request) => ({ status: 201, msg: "Check-in saved", data: await progressService.submitCheckIn(String(req.user!._id), req.validate.body) })));
 
-progressRouter.get("/me/check-ins", authenticate, roleBasedAccessMiddleware([roleEnum.client]), validator(checkInListSchema),
+progressRouter.get("/me/check-ins", authenticateProfile, roleBasedAccessMiddleware([roleEnum.client]), validator(checkInListSchema),
   respopnseFormatter(async (req: Request) => ({ status: 200, msg: "Check-ins retrieved", data: await progressService.getCheckIns(String(req.user!._id), req.validate.query.page, req.validate.query.limit) })));
 
 progressRouter.get("/me/summary", authenticateProfile, roleBasedAccessMiddleware([roleEnum.client]),

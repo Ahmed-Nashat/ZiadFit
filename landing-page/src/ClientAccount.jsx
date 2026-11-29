@@ -3,6 +3,7 @@ import { clearClientSession, clientRequest, isClientAuthError } from "./client-s
 import "./client-account.css";
 import ClientWorkout from "./ClientWorkout";
 import ClientProgress from "./ClientProgress";
+import ClientCheckIns from "./ClientCheckIns";
 
 const questions = [
   ["primaryGoal", "هدفك الأساسي", "text"], ["secondaryGoal", "هدف إضافي (اختياري)", "text"],
@@ -91,6 +92,7 @@ export default function ClientAccount() {
       {(questionnaire?.status === "accepted" || plan || profile.accountStatus === 1) && <section className="client-account-card"><span className="client-account-kicker">رحلتك</span><h2>خطتك التدريبية</h2>{planError ? <><p role="alert">{planError}</p><button className="client-account-refresh" type="button" onClick={() => setAttempt((value) => value + 1)}>إعادة المحاولة</button></> : !plan ? <p>لا توجد خطة متاحة حالياً.</p> : <><h3>{plan.title}</h3>{plan.days.length ? plan.days.map((day) => <div className="client-plan-day" key={day.name}><h4>{day.name}</h4>{day.exercises.map((exercise, index) => <div className="client-plan-exercise" key={`${exercise.exerciseName}-${index}`}><div><strong dir="auto">{exercise.exerciseName || "تمرين غير متاح"}</strong><span>{exercise.sets} مجموعات × {exercise.reps} تكرار</span>{exercise.notes && <p dir="auto">{exercise.notes}</p>}</div>{safeVideo(exercise.exerciseDetails?.videoUrl) && <a href={safeVideo(exercise.exerciseDetails.videoUrl)} target="_blank" rel="noopener noreferrer">الفيديو ↗</a>}</div>)}</div>) : <p>لم تُضف أيام للخطة بعد.</p>}</>}</section>}
       {profile.accountStatus !== 1 && (plan || subscriptionError) && <ClientWorkout plan={plan} subscription={subscription} subscriptionError={subscriptionError} onRetry={() => setAttempt((value) => value + 1)}/>}
       {questionnaire && <ClientProgress plan={plan}/>}
+      {questionnaire && <ClientCheckIns canSubmit={profile.accountStatus !== 1 && subscription?.status === "active"}/>}
     </>}
   </div></main>;
 }
