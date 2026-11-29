@@ -1,5 +1,5 @@
 import { Router, type Request } from "express";
-import { authenticate } from "../../common/middleware/auth.js";
+import { authenticate, authenticateProfile } from "../../common/middleware/auth.js";
 import { roleBasedAccessMiddleware } from "../../common/middleware/authorization.js";
 import { validator } from "../../common/middleware/vallidator.js";
 import { respopnseFormatter } from "../../common/middleware/response.formatter.js";
@@ -23,10 +23,10 @@ progressRouter.post("/check-ins", authenticate, roleBasedAccessMiddleware([roleE
 progressRouter.get("/me/check-ins", authenticate, roleBasedAccessMiddleware([roleEnum.client]), validator(checkInListSchema),
   respopnseFormatter(async (req: Request) => ({ status: 200, msg: "Check-ins retrieved", data: await progressService.getCheckIns(String(req.user!._id), req.validate.query.page, req.validate.query.limit) })));
 
-progressRouter.get("/me/summary", authenticate, roleBasedAccessMiddleware([roleEnum.client]),
+progressRouter.get("/me/summary", authenticateProfile, roleBasedAccessMiddleware([roleEnum.client]),
   respopnseFormatter(async (req: Request) => ({ status: 200, msg: "Progress retrieved", data: await progressService.getSummary(String(req.user!._id)) })));
 
-progressRouter.get("/me/exercises", authenticate, roleBasedAccessMiddleware([roleEnum.client]), validator(exerciseProgressSchema),
+progressRouter.get("/me/exercises", authenticateProfile, roleBasedAccessMiddleware([roleEnum.client]), validator(exerciseProgressSchema),
   respopnseFormatter(async (req: Request) => ({ status: 200, msg: "Exercise progress retrieved", data: await progressService.getExerciseProgress(String(req.user!._id), req.validate.query.exerciseName) })));
 
 progressRouter.get("/clients/:clientId/check-ins", authenticate, roleBasedAccessMiddleware([roleEnum.coach]), validator(coachCheckInListSchema),

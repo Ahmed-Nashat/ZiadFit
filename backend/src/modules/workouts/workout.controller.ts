@@ -1,5 +1,5 @@
 import { Router, type Request } from "express";
-import { authenticate } from "../../common/middleware/auth.js";
+import { authenticate, authenticateProfile } from "../../common/middleware/auth.js";
 import { roleBasedAccessMiddleware } from "../../common/middleware/authorization.js";
 import { validator } from "../../common/middleware/vallidator.js";
 import { respopnseFormatter } from "../../common/middleware/response.formatter.js";
@@ -24,7 +24,7 @@ workoutRouter.get("/clients/:clientId/history", authenticate, roleBasedAccessMid
     data: await workoutService.getClientWorkoutHistory(req.validate.params.clientId, req.validate.query.page, req.validate.query.limit),
   })));
 
-workoutRouter.get("/history", authenticate, roleBasedAccessMiddleware([roleEnum.client]), validator(workoutHistorySchema),
+workoutRouter.get("/history", authenticateProfile, roleBasedAccessMiddleware([roleEnum.client]), validator(workoutHistorySchema),
   respopnseFormatter(async (req: Request) => ({
     status: 200,
     msg: "Workout history retrieved",
