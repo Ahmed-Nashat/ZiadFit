@@ -37,6 +37,12 @@ class QuestionnaireService {
     this.userRepo = userRepo;
   }
 
+  async getMyQuestionnaire(clientId: string) {
+    const questionnaire = await this.questionnaireRepo.findOne({ filter: { clientId: new Types.ObjectId(clientId) } });
+    if (!questionnaire) return null;
+    return { status: questionnaire.status, submittedAt: questionnaire.submittedAt, reviewedAt: questionnaire.reviewedAt ?? null, acceptedAt: questionnaire.acceptedAt ?? null };
+  }
+
   private async formatQuestionnaire(
     questionnaire: HydratedDocument<IQuestionnaire>,
     session?: ClientSession,

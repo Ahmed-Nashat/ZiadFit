@@ -1,0 +1,86 @@
+import React, { useEffect, useState } from "react";
+import { clearClientSession, clientRequest, isClientAuthError } from "./client-session";
+import "./client-account.css";
+
+const questions = [
+  ["primaryGoal", "هدفك الأساسي", "text"], ["secondaryGoal", "هدف إضافي (اختياري)", "text"],
+  ["heightCm", "الطول بالسنتيمتر", "number", 1, 300], ["weightKg", "الوزن بالكيلوجرام", "number", 1, 1000],
+  ["bodyFatPercentage", "نسبة الدهون (اختياري)", "number", 0, 100], ["energyLevel", "مستوى الطاقة من 1 إلى 10", "number", 1, 10],
+  ["stress", "كيف تصف مستوى التوتر؟", "text"], ["smoking", "هل تدخن؟", "text"], ["medicalHistory", "التاريخ الطبي", "text"],
+  ["trainingExp", "خبرتك في التدريب", "text"], ["trainingDaysPerWeek", "أيام التدريب المتاحة أسبوعياً", "number", 0, 7],
+  ["sessionDurationMinutes", "مدة الحصة بالدقائق", "number", 1, 1440], ["availableEquipment", "المعدات المتاحة", "text"],
+  ["injuriesOrRestrictions", "الإصابات أو القيود", "text"], ["sleepHours", "ساعات النوم يومياً", "number", 0, 24], ["preferredPlan", "نوع الخطة المفضل", "text"],
+];
+const optional = new Set(["secondaryGoal", "bodyFatPercentage"]);
+const integers = new Set(["energyLevel", "trainingDaysPerWeek"]);
+const initial = Object.fromEntries(questions.map(([name]) => [name, ""]));
+const safeVideo = (value) => { try { const url = new URL(value); return ["http:", "https:"].includes(url.protocol) ? url.href : null; } catch { return null; } };
+
+export default function ClientAccount() {
+  const [profile, setProfile] = useState(null);
+  const [questionnaire, setQuestionnaire] = useState(undefined);
+  const [plan, setPlan] = useState(null);
+  const [planError, setPlanError] = useState("");
+  const [answers, setAnswers] = useState(initial);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      setLoading(true); setError(""); setPlanError("");
+      try {
+        const current = await clientRequest("/auth/me");
+        if (current.role !== 0) { clearClientSession(); if (active) setError("هذه الصفحة مخصصة لحسابات العملاء."); return; }
+        const data = await clientRequest("/questionnaire/mine");
+        if (!active) return;
+        setProfile(current); setQuestionnaire(data.questionnaire);
+        try { const result = await clientRequest("/training-plans/mine?page=1&limit=1"); if (active) setPlan(result.data[0] || null); }
+        catch (err) { if (isClientAuthError(err)) throw err; if (active) setPlanError("تعذر تحميل الخطة. حاول مرة أخرى."); }
+      } catch (err) {
+        if (!active) return;
+        if (isClientAuthError(err)) { clearClientSession(); window.location.replace("/login"); return; }
+        setError("تعذر تحميل بيانات حسابك. تأكد من الاتصال وحاول مرة أخرى.");
+      } finally { if (active) setLoading(false); }
+    }
+    load(); return () => { active = false; };
+  }, [attempt]);
+
+  async function submit(event) {
+    event.preventDefault(); setError("");
+    const data = {};
+    for (const [name, , type] of questions) {
+      const value = answers[name].trim();
+      if (!value) { if (optional.has(name)) continue; setError("من فضلك أكمل جميع الأسئلة المطلوبة."); return; }
+      const parsed = type === "number" ? Number(value) : value;
+      if (type === "number" && (!Number.isFinite(parsed) || (integers.has(name) && !Number.isInteger(parsed)))) { setError("تأكد من إدخال أرقام صحيحة."); return; }
+      data[name] = parsed;
+    }
+    setBusy(true);
+    try { await clientRequest("/questionnaire/submit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ answers: data }) }); setAttempt((value) => value + 1); }
+    catch (err) {
+      if (isClientAuthError(err)) { clearClientSession(); window.location.replace("/login"); }
+      else if (err.status === 409) setAttempt((value) => value + 1);
+      else setError(err instanceof TypeError ? "تعذر الاتصال بالخادم. حاول مرة أخرى." : err.message || "تعذر إرسال الاستبيان.");
+    } finally { setBusy(false); }
+  }
+
+  async function logout() {
+    setBusy(true); setError("");
+    try { await clientRequest("/auth/logout", { method: "POST" }); clearClientSession(); window.location.replace("/login"); }
+    catch (err) { if (isClientAuthError(err)) { clearClientSession(); window.location.replace("/login"); } else { setError("تعذر تسجيل الخروج. حاول مرة أخرى."); setBusy(false); } }
+  }
+
+  const statusText = { pending: ["تم استلام استبيانك", "طلبك في انتظار مراجعة الكوتش."], reviewed: ["تمت مراجعة استبيانك", "الكوتش هيكون على تواصل معاك قبل تفعيل الاشتراك."], accepted: ["تم قبول استبيانك", "خطتك التدريبية تظهر هنا عند إضافتها."] };
+  return <main className="client-account" dir="rtl"><header className="client-account-header"><a className="logo" href="/" dir="ltr"><b>ZIAD<span>FIT</span></b></a><button type="button" onClick={logout} disabled={busy || loading}>تسجيل الخروج ←</button></header><div className="client-account-content">
+    {loading ? <p className="client-account-state" role="status">جاري تحميل حسابك...</p> : !profile ? <div className="client-account-card"><p role="alert">{error}</p><button className="button" type="button" onClick={() => setAttempt((value) => value + 1)}>حاول مرة أخرى</button><a href="/login">تسجيل الدخول</a></div> : <>
+      <div className="client-account-heading"><span>حساب العميل</span><h1>أهلاً يا {profile.firstName}.</h1><p>تابع طلبك وخطتك مع الكوتش من هنا.</p></div>
+      {error && <div className="client-account-error" role="alert">{error}</div>}
+      {profile.accountStatus === 1 && <div className="client-account-notice">حسابك موقوف حالياً. تقدر تشوف خطتك السابقة، وتواصل مع الكوتش لمزيد من التفاصيل.</div>}
+      {questionnaire ? !plan && <section className="client-account-card"><span className="client-account-kicker">حالة الطلب</span><h2>{statusText[questionnaire.status]?.[0] || "حالة الطلب"}</h2><p>{statusText[questionnaire.status]?.[1] || "تواصل مع الكوتش لمعرفة حالة طلبك."}</p><button className="client-account-refresh" type="button" onClick={() => setAttempt((value) => value + 1)}>تحديث الحالة ↻</button></section> : profile.accountStatus !== 1 && <section className="client-account-card"><span className="client-account-kicker">خطوتك الأولى</span><h2>احكيلنا عنك</h2><p>إجاباتك بتساعد الكوتش يجهز خطة تناسبك. لو السؤال لا ينطبق عليك، اكتب «لا يوجد».</p><form className="client-questionnaire" onSubmit={submit}>{questions.map(([name, label, type, min, max]) => <label key={name}><span>{label}{!optional.has(name) && " *"}</span><input type={type} value={answers[name]} onChange={(event) => setAnswers((current) => ({ ...current, [name]: event.target.value }))} min={min} max={max} step={type === "number" ? (integers.has(name) ? "1" : "any") : undefined} required={!optional.has(name)} maxLength={type === "text" ? 1000 : undefined} dir={type === "number" ? "ltr" : undefined}/></label>)}<button className="button" type="submit" disabled={busy}>{busy ? "جاري الإرسال..." : "إرسال الاستبيان ←"}</button></form></section>}
+      {(questionnaire?.status === "accepted" || plan || profile.accountStatus === 1) && <section className="client-account-card"><span className="client-account-kicker">رحلتك</span><h2>خطتك التدريبية</h2>{planError ? <><p role="alert">{planError}</p><button className="client-account-refresh" type="button" onClick={() => setAttempt((value) => value + 1)}>إعادة المحاولة</button></> : !plan ? <p>لا توجد خطة متاحة حالياً.</p> : <><h3>{plan.title}</h3>{plan.days.length ? plan.days.map((day) => <div className="client-plan-day" key={day.name}><h4>{day.name}</h4>{day.exercises.map((exercise, index) => <div className="client-plan-exercise" key={`${exercise.exerciseName}-${index}`}><div><strong dir="auto">{exercise.exerciseName || "تمرين غير متاح"}</strong><span>{exercise.sets} مجموعات × {exercise.reps} تكرار</span>{exercise.notes && <p dir="auto">{exercise.notes}</p>}</div>{safeVideo(exercise.exerciseDetails?.videoUrl) && <a href={safeVideo(exercise.exerciseDetails.videoUrl)} target="_blank" rel="noopener noreferrer">الفيديو ↗</a>}</div>)}</div>) : <p>لم تُضف أيام للخطة بعد.</p>}</>}</section>}
+    </>}
+  </div></main>;
+}

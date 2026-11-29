@@ -5,6 +5,7 @@ import "./style.css";
 import AuthPage from "./AuthPage";
 import AdminAuthPage from "./AdminAuthPage";
 import CoachDashboard from "./CoachDashboard";
+import ClientAccount from "./ClientAccount";
 
 function Comparison({ item, index, total, labels }) {
   const [value, setValue] = useState(50);
@@ -393,4 +394,4 @@ function App() {
 }
 const path = window.location.pathname.replace(/\/$/, "");
 const authRoute = ["/login", "/register"].includes(path);
-createRoot(document.getElementById("root")).render(path === "/admin/login" ? <AdminAuthPage /> : ["/admin/dashboard", "/admin/requests", "/admin/clients", "/admin/exercises", "/admin/plans", "/admin/progress"].includes(path) ? <CoachDashboard page={path === "/admin/requests" ? "requests" : path === "/admin/clients" ? "clients" : path === "/admin/exercises" ? "exercises" : path === "/admin/plans" ? "plans" : path === "/admin/progress" ? "progress" : "overview"} /> : authRoute ? <AuthPage /> : <App />);
+createRoot(document.getElementById("root")).render(path === "/account" ? <ClientAccount /> : path === "/admin/login" ? <AdminAuthPage /> : ["/admin/dashboard", "/admin/requests", "/admin/clients", "/admin/exercises", "/admin/plans", "/admin/progress"].includes(path) ? <CoachDashboard page={path === "/admin/requests" ? "requests" : path === "/admin/clients" ? "clients" : path === "/admin/exercises" ? "exercises" : path === "/admin/plans" ? "plans" : path === "/admin/progress" ? "progress" : "overview"} /> : authRoute ? <AuthPage /> : <App />);

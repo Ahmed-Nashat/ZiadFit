@@ -87,7 +87,7 @@ export default function AuthPage() {
         if (!tokens?.accessToken || !tokens?.refreshToken) throw new Error("تعذر إكمال تسجيل الدخول. حاول مرة أخرى.");
         sessionStorage.setItem("ziadfit.accessToken", tokens.accessToken);
         sessionStorage.setItem("ziadfit.refreshToken", tokens.refreshToken);
-        setSignedIn(true);
+        window.location.assign("/account");
       }
     } catch (err) { setError(err instanceof TypeError ? "تعذر الاتصال بالخادم. تأكد من تشغيله وحاول مرة أخرى." : err.message); }
     finally { setBusy(false); }
