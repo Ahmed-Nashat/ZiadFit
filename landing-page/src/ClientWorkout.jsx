@@ -48,7 +48,7 @@ export function WorkoutExercise({ exercise, onSaved, busy, setBusy, setError }) 
   </section>;
 }
 
-export default function ClientWorkout({ plan, subscription, subscriptionError, onRetry }) {
+export default function ClientWorkout({ plan, subscription, subscriptionError, onRetry, onComplete }) {
   const [active, setActive] = useState(null);
   const [loading, setLoading] = useState(true);
   const [retry, setRetry] = useState(0);
@@ -72,10 +72,14 @@ export default function ClientWorkout({ plan, subscription, subscriptionError, o
     catch (err) { if (!handleAuth(err)) { setError(message(err)); if (err.status === 409) setRetry((value) => value + 1); } }
     finally { setBusy(false); }
   }
+  function saved(workout) {
+    if (workout.status === "completed") { setActive(null); setNotice("تم إكمال الحصة وحفظها في سجلك."); onComplete(); }
+    else setActive(workout);
+  }
   async function finish() {
     if (!allComplete) { setError("أكمل كل المجموعات المطلوبة وأدخل الوزن قبل إنهاء الحصة."); return; }
     setBusy(true); setError("");
-    try { await clientRequest(`/workouts/${encodeURIComponent(active._id)}/finish`, { method: "PATCH" }); setActive(null); setConfirmFinish(false); setNotice("تم إنهاء الحصة وحفظها في سجلك."); }
+    try { await clientRequest(`/workouts/${encodeURIComponent(active._id)}/finish`, { method: "PATCH" }); setActive(null); setConfirmFinish(false); setNotice("تم إنهاء الحصة وحفظها في سجلك."); onComplete(); }
     catch (err) { if (!handleAuth(err)) setError(message(err)); }
     finally { setBusy(false); }
   }
@@ -83,7 +87,7 @@ export default function ClientWorkout({ plan, subscription, subscriptionError, o
   return <section className="client-account-card client-workout"><span className="client-account-kicker">تدريبك</span><h2>حصتك التدريبية</h2>
     {subscriptionError ? <><p role="alert">تعذر التأكد من حالة الاشتراك.</p><button className="client-account-refresh" type="button" onClick={onRetry}>حاول مرة أخرى</button></> : !canTrain ? <p>يجب أن يكون اشتراكك نشطاً لبدء حصة جديدة. تواصل مع الكوتش لتجديده.</p> : loading ? <p role="status">جاري تحميل حصتك...</p> : <>
       {error && <div className="client-account-error" role="alert">{error} <button type="button" className="client-account-refresh" onClick={() => setRetry((value) => value + 1)}>تحديث</button></div>}{notice && <p className="workout-notice" role="status">{notice}</p>}
-      {active ? <><div className="workout-active-heading"><div><span>حصة جارية</span><h3 dir="auto">{active.dayName}</h3></div></div>{!allComplete && <p className="workout-note">أكمل كل المجموعات المطلوبة وأدخل الوزن قبل إنهاء الحصة.</p>}{active.exercises.map((exercise, index) => <WorkoutExercise key={`${active._id}-${index}`} exercise={exercise} onSaved={setActive} busy={busy} setBusy={setBusy} setError={setError}/>)}{confirmFinish ? <div className="workout-finish"><p>إنهاء الحصة وحفظ المجموعات المسجلة؟</p><button type="button" className="button" onClick={finish} disabled={busy || !allComplete}>تأكيد الإنهاء</button><button type="button" className="workout-button secondary" onClick={() => setConfirmFinish(false)} disabled={busy}>إلغاء</button></div> : <button type="button" className="button" onClick={() => setConfirmFinish(true)} disabled={busy || !allComplete}>إنهاء الحصة</button>}</> : !error && <>{plan?.days?.length ? <div className="workout-days">{plan.days.map((day) => <div key={day.name}><div><strong dir="auto">{day.name}</strong><span>{day.exercises.length} تمارين</span></div><button type="button" className="workout-button" onClick={() => start(day.name)} disabled={busy || !day.exercises.length}>ابدأ الحصة ←</button></div>)}</div> : <p>هتقدر تبدأ حصة لما الكوتش يضيف أيام لخطتك.</p>}</>}
+      {active ? <><div className="workout-active-heading"><div><span>حصة جارية</span><h3 dir="auto">{active.dayName}</h3></div></div>{!allComplete && <p className="workout-note">أكمل كل المجموعات المطلوبة وأدخل الوزن قبل إنهاء الحصة.</p>}{active.exercises.map((exercise, index) => <WorkoutExercise key={`${active._id}-${index}`} exercise={exercise} onSaved={saved} busy={busy} setBusy={setBusy} setError={setError}/>)}{confirmFinish ? <div className="workout-finish"><p>إنهاء الحصة وحفظ المجموعات المسجلة؟</p><button type="button" className="button" onClick={finish} disabled={busy || !allComplete}>تأكيد الإنهاء</button><button type="button" className="workout-button secondary" onClick={() => setConfirmFinish(false)} disabled={busy}>إلغاء</button></div> : <button type="button" className="button" onClick={() => setConfirmFinish(true)} disabled={busy || !allComplete}>إنهاء الحصة</button>}</> : !error && <>{plan?.days?.length ? <div className="workout-days">{plan.days.map((day) => <div key={day.name}><div><strong dir="auto">{day.name}</strong><span>{day.exercises.length} تمارين</span></div><button type="button" className="workout-button" onClick={() => start(day.name)} disabled={busy || !day.exercises.length}>ابدأ الحصة ←</button></div>)}</div> : <p>هتقدر تبدأ حصة لما الكوتش يضيف أيام لخطتك.</p>}</>}
     </>}
   </section>;
 }

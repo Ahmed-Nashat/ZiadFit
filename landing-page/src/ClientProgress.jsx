@@ -8,7 +8,7 @@ function failure(error, setError) {
   else setError("تعذر تحميل البيانات. تأكد من الاتصال وحاول مرة أخرى.");
 }
 
-export default function ClientProgress({ plan }) {
+export default function ClientProgress({ plan, workoutRevision }) {
   const [summary, setSummary] = useState(null);
   const [history, setHistory] = useState(null);
   const [page, setPage] = useState(1);
@@ -26,7 +26,7 @@ export default function ClientProgress({ plan }) {
       .then(([nextSummary, nextHistory]) => { if (live) { setSummary(nextSummary); setHistory(nextHistory); } })
       .catch((err) => { if (live) failure(err, setError); });
     return () => { live = false; };
-  }, [page, retry]);
+  }, [page, retry, workoutRevision]);
 
   async function showExercise(name) {
     setSelected(name); setProgress(null); setProgressError("");

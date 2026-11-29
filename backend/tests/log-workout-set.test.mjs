@@ -74,6 +74,25 @@ test("logging and correcting a set is scoped and uses optimistic locking", async
   } finally { workoutRepo.findOne=find; workoutRepo.findOneAndUpdate=update; }
 });
 
+test("the final required set completes the workout atomically", async () => {
+  const find = workoutRepo.findOne, update = workoutRepo.findOneAndUpdate;
+  try {
+    const workout = makeWorkout(); workout.__v = 4;
+    workout.exercises[0].sets.push({setNumber:2,reps:10,weightKg:12});
+    workoutRepo.findOne = async () => workout;
+    workoutRepo.findOneAndUpdate = async ({filter, update}) => {
+      assert.equal(filter.__v, 4);
+      assert.equal(filter.status, "inProgress");
+      assert.equal(update.$set.status, "completed");
+      assert.ok(update.$set.finishedAt instanceof Date);
+      assert.equal(update.$set.exercises[0].sets.length, 3);
+      return new workoutModel({...workout.toObject(), ...update.$set});
+    };
+    const result = await workoutService.logSet(clientId, {...set, setNumber:3});
+    assert.equal(result.status, "completed");
+  } finally { workoutRepo.findOne = find; workoutRepo.findOneAndUpdate = update; }
+});
+
 test("missing workouts, exercises and conflicting updates are rejected", async () => {
   const find = workoutRepo.findOne, update = workoutRepo.findOneAndUpdate;
   try {

@@ -220,6 +220,7 @@ class WorkoutService {
     if (index < 0) exercise.sets.push(loggedSet);
     else exercise.sets[index] = loggedSet;
     exercise.sets.sort((a, b) => a.setNumber - b.setNumber);
+    const complete = exercises.length > 0 && exercises.every((item) => item.sets.length === item.targetSets && Array.from({ length: item.targetSets }, (_, i) => i + 1).every((number) => item.sets.some((set) => set.setNumber === number && typeof set.weightKg === "number" && Number.isFinite(set.weightKg) && set.weightKg >= 0)));
     const updated = await workoutRepo.findOneAndUpdate({
       filter: {
         _id: workout._id,
@@ -227,7 +228,7 @@ class WorkoutService {
         status: "inProgress",
         __v: workout.__v ?? { $exists: false },
       },
-      update: { $set: { exercises }, $inc: { __v: 1 } },
+      update: { $set: { exercises, ...(complete ? { status: "completed", finishedAt: new Date() } : {}) }, $inc: { __v: 1 } },
       options: { runValidators: true },
     });
     if (!updated)
