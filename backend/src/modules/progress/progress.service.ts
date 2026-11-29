@@ -49,13 +49,13 @@ class ProgressService {
       checkInModel.countDocuments({ clientId: id }),
       workoutModel.countDocuments({ clientId: id, status: "completed" }),
       workoutModel.findOne({ clientId: id, status: "completed" }).sort({ finishedAt: -1, _id: -1 }).select("finishedAt").lean(),
-      workoutModel.aggregate<{ count: number }>([
+      workoutModel.aggregate<{ count: number; sets: number }>([
         { $match: { clientId: id, status: "completed" } },
         { $unwind: "$exercises" },
         { $match: { "exercises.sets.0": { $exists: true } } },
-        { $count: "count" },
+        { $group: { _id: null, count: { $sum: 1 }, sets: { $sum: { $size: "$exercises.sets" } } } },
       ]),
-      workoutModel.aggregate<{ lastWeek: number; thisMonth: number; lastMonth: number }>([
+      workoutModel.aggregate<{ thisWeek: number; lastWeek: number; thisMonth: number; lastMonth: number }>([
         { $match: { clientId: id, status: "completed", finishedAt: { $type: "date", $lte: now } } },
         { $set: {
           weekStart: { $dateTrunc: { date: now, unit: "week", startOfWeek: "monday", timezone: "Africa/Cairo" } },
@@ -63,6 +63,7 @@ class ProgressService {
         } },
         { $group: {
           _id: null,
+          thisWeek: { $sum: { $cond: [{ $gte: ["$finishedAt", "$weekStart"] }, 1, 0] } },
           lastWeek: { $sum: { $cond: [{ $and: [
             { $gte: ["$finishedAt", { $dateSubtract: { startDate: "$weekStart", unit: "week", amount: 1, timezone: "Africa/Cairo" } }] },
             { $lt: ["$finishedAt", "$weekStart"] },
@@ -88,7 +89,8 @@ class ProgressService {
       weightHistory: recent.reverse().map((entry) => ({ weightKg: entry.weightKg, recordedAt: entry.createdAt })),
       completedWorkouts,
       completedExercises: exerciseCounts[0]?.count ?? 0,
-      workoutPeriods: { lastWeek: periodCounts[0]?.lastWeek ?? 0, thisMonth: periodCounts[0]?.thisMonth ?? 0, lastMonth: periodCounts[0]?.lastMonth ?? 0 },
+      completedSets: exerciseCounts[0]?.sets ?? 0,
+      workoutPeriods: { thisWeek: periodCounts[0]?.thisWeek ?? 0, lastWeek: periodCounts[0]?.lastWeek ?? 0, thisMonth: periodCounts[0]?.thisMonth ?? 0, lastMonth: periodCounts[0]?.lastMonth ?? 0 },
       lastWorkoutAt: latestWorkout?.finishedAt ?? null,
     };
   }
