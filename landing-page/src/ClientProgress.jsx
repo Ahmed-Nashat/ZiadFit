@@ -9,6 +9,18 @@ function failure(error, setError) {
   else setError("تعذر تحميل البيانات. تأكد من الاتصال وحاول مرة أخرى.");
 }
 
+function WorkoutHistoryEntry({ workout }) {
+  const [open, setOpen] = useState(false);
+  return <div className="client-history-entry">
+    <button type="button" className="client-history-toggle" aria-expanded={open} aria-controls={`workout-history-${workout._id}`} onClick={() => setOpen((value) => !value)}>
+      <strong dir="auto">{workout.dayName}</strong><span>{date(workout.finishedAt)}</span>
+    </button>
+    <div id={`workout-history-${workout._id}`} className={`client-history-content${open ? " is-open" : ""}`} inert={!open}>
+      <div>{workout.exercises.map((exercise, index) => <div className="client-history-exercise" key={`${exercise.exerciseName}-${index}`}><strong dir="auto">{exercise.exerciseName}</strong>{exercise.sets.map((set) => <p key={set.setNumber}>مجموعة {set.setNumber}: {set.reps} تكرار · {set.weightKg == null ? "الوزن غير مسجل" : `${set.weightKg} كجم`}</p>)}</div>)}</div>
+    </div>
+  </div>;
+}
+
 export default function ClientProgress({ plan, workoutRevision, activeTab }) {
   const [summary, setSummary] = useState(null);
   const [history, setHistory] = useState(null);
@@ -43,6 +55,6 @@ export default function ClientProgress({ plan, workoutRevision, activeTab }) {
       {search.trim() && <div className="client-progress-results">{names.filter((name) => name.toLowerCase().includes(search.trim().toLowerCase())).map((name) => <button key={name} type="button" onClick={() => showExercise(name)} dir="auto">{name}</button>)}<button type="button" onClick={() => showExercise(search.trim())}>البحث عن «{search.trim()}»</button></div>}
       {selected && <div className="client-progress-detail"><h4 dir="auto">{selected}</h4>{progressError ? <p role="alert">{progressError}</p> : !progress ? <p role="status">جاري التحميل...</p> : !progress.sessions.length ? <p>لا توجد حصص مكتملة مسجلة لهذا التمرين.</p> : <>{comparison ? <p>تغير الوزن بين آخر حصتين: <strong dir="ltr">{comparison.percent > 0 ? "+" : ""}{comparison.percent}%</strong> ({comparison.previous} ← {comparison.current} كجم عند {comparison.reps} تكرار).</p> : <p>لا توجد مجموعتان قابلتان للمقارنة بين آخر حصتين بنفس عدد التكرارات ووزن سابق أكبر من صفر.</p>}{progress.sessions.slice().reverse().map((session, index) => <div key={`${session.finishedAt}-${index}`}><strong>{date(session.finishedAt)} · {session.dayName}</strong><p>{session.sets.map((set) => `${set.reps} تكرار / ${set.weightKg == null ? "—" : set.weightKg} كجم`).join("، ")}</p></div>)}</>}</div>}
     </section>
-    <section role="tabpanel" id="client-panel-history" aria-labelledby="client-tab-history" hidden={activeTab !== "history"} className="client-account-card client-progress"><span className="client-account-kicker">سجلك</span><h2>الحصص المكتملة</h2>{error ? <p role="alert">{error}</p> : !history ? <p role="status">جاري تحميل السجل...</p> : !history.data.length ? <p>لا توجد حصص مكتملة بعد.</p> : <><div className="client-history">{history.data.map((workout) => <details key={workout._id}><summary><strong dir="auto">{workout.dayName}</strong><span>{date(workout.finishedAt)}</span></summary>{workout.exercises.map((exercise, index) => <div className="client-history-exercise" key={`${exercise.exerciseName}-${index}`}><strong dir="auto">{exercise.exerciseName}</strong>{exercise.sets.map((set) => <p key={set.setNumber}>مجموعة {set.setNumber}: {set.reps} تكرار · {set.weightKg == null ? "الوزن غير مسجل" : `${set.weightKg} كجم`}</p>)}</div>)}</details>)}</div><div className="client-progress-pagination"><button type="button" disabled={!history.meta.hasPreviousPage} onClick={() => setPage((n) => n - 1)}>السابق</button><span>صفحة {page} من {history.meta.totalPages}</span><button type="button" disabled={!history.meta.hasNextPage} onClick={() => setPage((n) => n + 1)}>التالي</button></div></>}</section>
+    <section role="tabpanel" id="client-panel-history" aria-labelledby="client-tab-history" hidden={activeTab !== "history"} className="client-account-card client-progress"><span className="client-account-kicker">سجلك</span><h2>الحصص المكتملة</h2>{error ? <p role="alert">{error}</p> : !history ? <p role="status">جاري تحميل السجل...</p> : !history.data.length ? <p>لا توجد حصص مكتملة بعد.</p> : <><div className="client-history">{history.data.map((workout) => <WorkoutHistoryEntry key={workout._id} workout={workout}/>)}</div><div className="client-progress-pagination"><button type="button" disabled={!history.meta.hasPreviousPage} onClick={() => setPage((n) => n - 1)}>السابق</button><span>صفحة {page} من {history.meta.totalPages}</span><button type="button" disabled={!history.meta.hasNextPage} onClick={() => setPage((n) => n + 1)}>التالي</button></div></>}</section>
   </>;
 }
