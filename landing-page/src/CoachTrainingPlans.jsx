@@ -6,6 +6,7 @@ import "./coach-plans.css";
 
 const expired = (error) => { if (!isAuthenticationError(error)) return false; clearCoachSession(); window.location.replace("/admin/login"); return true; };
 const norm = (value) => value.trim().toLowerCase();
+function returnToClient(event) { if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); window.history.pushState(null, "", event.currentTarget.href); window.dispatchEvent(new PopStateEvent("popstate")); window.scrollTo(0, 0); }
 
 function ExerciseSearch({ onSelect, label = "ابحث عن تمرين لإضافته" }) {
   const [query, setQuery] = useState("");
@@ -66,7 +67,7 @@ function PlanEditor({ client, plan, onSaved, onCancel }) {
     catch (err) { if (!expired(err)) setError(err instanceof TypeError ? "تعذر الاتصال بالخادم. تأكد من تشغيله وحاول مرة أخرى." : err.message || "تعذر حذف اليوم."); }
     finally { setBusy(false); }
   }
-  return <div className="plan-editor"><div className="plan-editor-heading"><div><span className="overview-eyebrow">الخطة التدريبية</span><h2>{client.firstName} {client.lastName}</h2></div><button className="request-secondary" type="button" onClick={onCancel} disabled={busy}>تغيير العميل</button></div>
+  return <div className="plan-editor"><div className="plan-editor-heading"><div><span className="overview-eyebrow">الخطة التدريبية</span><h2>{client.firstName} {client.lastName}</h2></div><a className="request-secondary" href={`/admin/clients?client=${encodeURIComponent(client._id)}`} onClick={returnToClient}>العودة لملف العميل</a></div>
     {error && <div className="coach-error" role="alert">{error}</div>}{message && <div className="request-success" role="status">{message}</div>}
     {client.accountStatus === 1 && <><p className="plan-warning">الحساب موقوف. لا يمكن تغيير الخطة حتى يعود الحساب نشطاً.</p><div className="plan-readonly"><h3>{plan?.title || "الخطة التدريبية"}</h3>{plan?.days.length ? plan.days.map((day) => <div key={day.name}><strong dir="auto">{day.name}</strong>{day.exercises.map((item, index) => <p key={index} dir="auto">{item.exerciseName || "تمرين غير متاح"} — {item.sets} × {item.reps}</p>)}</div>) : <p>لا توجد أيام في الخطة بعد.</p>}</div></>}
     <fieldset className="plan-controls" disabled={client.accountStatus === 1}>
@@ -81,6 +82,8 @@ function PlanEditor({ client, plan, onSaved, onCancel }) {
 }
 
 export default function CoachTrainingPlans() {
+  const [directClientId, setDirectClientId] = useState(() => new URLSearchParams(window.location.search).get("client"));
+  const [directLoading, setDirectLoading] = useState(!!directClientId);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -91,6 +94,12 @@ export default function CoachTrainingPlans() {
   const [planLoading, setPlanLoading] = useState(false);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (!directClientId) return;
+    let active = true;
+    coachRequest(`/user/clients/${encodeURIComponent(directClientId)}`).then((client) => { if (active) setSelected(client); }).catch((err) => { if (active && !expired(err)) setError("تعذر تحميل العميل. حاول مرة أخرى."); }).finally(() => { if (active) setDirectLoading(false); });
+    return () => { active = false; };
+  }, [directClientId, attempt]);
   useEffect(() => { const timer = setTimeout(() => { setQuery(search.trim()); setPage(1); }, 300); return () => clearTimeout(timer); }, [search]);
   useEffect(() => {
     let active = true; setLoading(true); setError("");
@@ -106,6 +115,6 @@ export default function CoachTrainingPlans() {
   }, [selected, attempt]);
   return <section className="plans-page"><div className="requests-heading"><div><span className="overview-eyebrow">خطط العملاء</span><h1>الخطط التدريبية</h1><p>اختار العميل ونظّم خطته يوماً بيوم.</p></div></div>
     {error && <div className="coach-error" role="alert">{error} <button className="request-inline-button" type="button" onClick={() => setAttempt((value) => value + 1)}>حاول مرة أخرى</button></div>}
-    {!selected ? <><label className="client-search"><span>البحث عن عميل</span><input value={search} onChange={(event) => setSearch(event.target.value)} maxLength={100} placeholder="ابحث بالاسم أو البريد الإلكتروني"/></label><div className="plan-client-list">{loading ? <p className="overview-empty" role="status">جاري تحميل العملاء...</p> : clients && <>{clients.data.length ? clients.data.map((client) => <button className="request-item" type="button" key={client._id} onClick={() => setSelected(client)}><span><strong>{client.firstName} {client.lastName}</strong><small dir="ltr">{client.email}</small></span><span className="request-status">{client.accountStatus === 1 ? "موقوف" : "نشط"}</span></button>) : <p className="overview-empty">لا يوجد عملاء مطابقون.</p>}<div className="request-pagination"><button type="button" disabled={!clients.meta.hasPreviousPage} onClick={() => setPage(page - 1)}>السابق</button><span>{page} / {clients.meta.totalPages}</span><button type="button" disabled={!clients.meta.hasNextPage} onClick={() => setPage(page + 1)}>التالي</button></div></>}</div></> : planLoading ? <p className="overview-empty" role="status">جاري تحميل الخطة...</p> : !error && <PlanEditor key={selected._id} client={selected} plan={plan} onSaved={setPlan} onCancel={() => { setSelected(null); setError(""); }}/>}
+    {directLoading ? <p className="overview-empty" role="status">جاري تحميل العميل...</p> : !selected ? <><label className="client-search"><span>البحث عن عميل</span><input value={search} onChange={(event) => setSearch(event.target.value)} maxLength={100} placeholder="ابحث بالاسم أو البريد الإلكتروني"/></label><div className="plan-client-list">{loading ? <p className="overview-empty" role="status">جاري تحميل العملاء...</p> : clients && <>{clients.data.length ? clients.data.map((client) => <button className="request-item" type="button" key={client._id} onClick={() => { window.history.replaceState(null, "", "/admin/plans"); setDirectClientId(null); setError(""); setSelected(client); }}><span><strong>{client.firstName} {client.lastName}</strong><small dir="ltr">{client.email}</small></span><span className="request-status">{client.accountStatus === 1 ? "موقوف" : "نشط"}</span></button>) : <p className="overview-empty">لا يوجد عملاء مطابقون.</p>}<div className="request-pagination"><button type="button" disabled={!clients.meta.hasPreviousPage} onClick={() => setPage(page - 1)}>السابق</button><span>{page} / {clients.meta.totalPages}</span><button type="button" disabled={!clients.meta.hasNextPage} onClick={() => setPage(page + 1)}>التالي</button></div></>}</div></> : planLoading ? <p className="overview-empty" role="status">جاري تحميل الخطة...</p> : !error && <PlanEditor key={selected._id} client={selected} plan={plan} onSaved={setPlan} onCancel={() => { window.history.replaceState(null, "", "/admin/plans"); setDirectClientId(null); setSelected(null); setError(""); }}/>}
   </section>;
 }

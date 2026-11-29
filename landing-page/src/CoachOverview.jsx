@@ -25,6 +25,20 @@ function TrendPanel({ title, description, values, total, emptyMessage = "لا ت
 }
 
 export default function CoachOverview() {
+  const [requests, setRequests] = useState(null);
+  const [requestError, setRequestError] = useState(false);
+  const [needsPlan, setNeedsPlan] = useState(null);
+  const [needsPlanError, setNeedsPlanError] = useState(false);
+  useEffect(() => {
+    let active = true;
+    coachRequest("/user/pending-requests?page=1&limit=3").then((result) => { if (active) setRequests(result.data); }).catch((err) => { if (!active) return; if (isAuthenticationError(err)) { clearCoachSession(); window.location.replace("/admin/login"); } else setRequestError(true); });
+    return () => { active = false; };
+  }, []);
+  useEffect(() => {
+    let active = true;
+    coachRequest("/user/clients/needs-plan").then((result) => { if (active) setNeedsPlan(result); }).catch((err) => { if (!active) return; if (isAuthenticationError(err)) { clearCoachSession(); window.location.replace("/admin/login"); } else setNeedsPlanError(true); });
+    return () => { active = false; };
+  }, []);
   const [days, setDays] = useState(30);
   const [retry, setRetry] = useState(0);
   const [data, setData] = useState(null);
@@ -61,8 +75,9 @@ export default function CoachOverview() {
       <div className="overview-grid">
         <section className="overview-panel overview-activity"><div className="overview-panel-head"><div><span className="overview-eyebrow">نشاط التدريب</span><h2>نشاط التمارين</h2></div><span className="overview-badge">الفترة المختارة</span></div><div className="overview-activity-grid"><div><strong>{number(data.workouts.completedDuringPeriod)}</strong><span>تمرين مكتمل</span></div><div><strong>{number(data.workouts.averagePerClient)}</strong><span>متوسط التمارين لكل عميل</span></div><div><strong>{number(data.clients.checkedInDuringPeriod)}</strong><span>عميل أضاف تحديث وزن</span></div></div><p className="overview-description">المتوسط محسوب على {number(data.workouts.clientsIncluded)} عميل، بما في ذلك العملاء بدون تمارين مكتملة.</p></section>
         <section className="overview-panel overview-checkins"><div className="overview-panel-head"><div><span className="overview-eyebrow">آخر المستجدات</span><h2>آخر تحديثات العملاء</h2></div><span className="overview-badge">الأحدث</span></div>{data.recentCheckIns.length === 0 ? <p className="overview-empty">لا توجد تحديثات حتى الآن.</p> : <ul>{data.recentCheckIns.map((item) => <li key={item._id}><div><strong>{item.clientName || "عميل"}</strong><small>{date(item.createdAt)}</small>{item.note && <p>{item.note}</p>}</div><span>{number(item.weightKg)} كجم</span></li>)}</ul>}<p className="overview-description">أحدث التحديثات، بغض النظر عن الفترة المختارة.</p></section>
-        <TrendPanel title="اتجاه أوزان العملاء" total={data.weightTrends.comparableClients} description="مقارنة أول وآخر وزن مسجل حتى نهاية الفترة؛ تقييم التغير يعتمد على هدف العميل." emptyMessage="لا توجد تسجيلات وزن كافية للمقارنة." values={[{label:"زاد الوزن",value:data.weightTrends.increased,color:"#6ebcff"},{label:"انخفض الوزن",value:data.weightTrends.decreased,color:"#e8ff2f"},{label:"بدون تغيير",value:data.weightTrends.unchanged,color:"#64758d"}]}/>
+        <section className="overview-panel overview-checkins"><div className="overview-panel-head"><div><span className="overview-eyebrow">متابعة الاشتراكات</span><h2>طلبات تحتاج متابعة</h2></div><a className="overview-request-link" href="/admin/requests" onClick={(event) => { if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); window.history.pushState(null, "", "/admin/requests"); window.dispatchEvent(new PopStateEvent("popstate")); }}>عرض الطلبات ←</a></div>{requestError ? <p className="overview-empty">تعذر تحميل الطلبات.</p> : !requests ? <p className="overview-empty" role="status">جاري تحميل الطلبات...</p> : requests.length ? <ul>{requests.map((request) => <li key={request._id}><a className="overview-request-item" href={`/admin/requests?request=${encodeURIComponent(request._id)}`} onClick={(event) => { if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); window.history.pushState(null, "", event.currentTarget.href); window.dispatchEvent(new PopStateEvent("popstate")); }}><div><strong>{request.clientName || "عميل"}</strong><small>{date(request.submittedAt)}</small></div><span>{request.status === "reviewed" ? "تمت المراجعة" : "طلب جديد"}</span></a></li>)}</ul> : <p className="overview-empty">لا توجد طلبات تحتاج متابعة.</p>}</section>
         <TrendPanel title="اتجاه أحمال التمارين" total={data.exerciseLoads.comparableClients} description="مقارنة الأحمال المسجلة بين تمارين قابلة للمقارنة خلال الفترة." values={[{label:"زيادة فقط",value:data.exerciseLoads.increasedOnly,color:"#e8ff2f"},{label:"انخفاض فقط",value:data.exerciseLoads.decreasedOnly,color:"#6ebcff"},{label:"نتائج مختلطة",value:data.exerciseLoads.mixed,color:"#b5a2ee"},{label:"بدون تغيير",value:data.exerciseLoads.unchanged,color:"#64758d"}]}/>
+        <section className="overview-panel overview-checkins"><div className="overview-panel-head"><div><span className="overview-eyebrow">الخطط التدريبية</span><h2>عملاء يحتاجون خطة</h2></div></div>{needsPlanError ? <p className="overview-empty">تعذر تحميل العملاء.</p> : !needsPlan ? <p className="overview-empty" role="status">جاري التحميل...</p> : needsPlan.length ? <><ul>{needsPlan.map((client) => <li key={client._id}><a className="overview-request-item" href={`/admin/plans?client=${encodeURIComponent(client._id)}`} onClick={(event) => { if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); window.history.pushState(null, "", event.currentTarget.href); window.dispatchEvent(new PopStateEvent("popstate")); }}><strong>{client.firstName} {client.lastName}</strong><span>إنشاء خطة ←</span></a></li>)}</ul><p className="overview-description">يعرض حتى 5 عملاء يحتاجون خطة.</p></> : <p className="overview-empty">لا يوجد عملاء يحتاجون خطة حالياً.</p>}</section>
       </div>
     </>}
   </div>;

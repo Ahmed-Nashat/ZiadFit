@@ -18,6 +18,7 @@ import { isValidObjectId } from "mongoose";
 import { questionnaireModel } from "../../database/models/questionnaire.model.js";
 import { userModel } from "../../database/models/user.model.js";
 import { exceptions } from "../../common/index.js";
+import { questionnaireStatusEnum } from "../../common/enums/questionnaireStatus.enum.js";
 
 export const userRouter = Router();
 
@@ -54,6 +55,13 @@ userRouter.get(
 
 // ---------------------- GET CLIENTS BY ID ------------------
 userRouter.get(
+  "/clients/needs-plan",
+  authenticate,
+  roleBasedAccessMiddleware([roleEnum.coach]),
+  respopnseFormatter(async () => ({ status: 200, msg: "Clients needing a plan retrieved", data: await userService.getClientsNeedingPlan() })),
+);
+
+userRouter.get(
   "/clients/:clientId",
   authenticate,
   roleBasedAccessMiddleware([roleEnum.coach]),
@@ -85,13 +93,15 @@ userRouter.get(
   authenticate,
   roleBasedAccessMiddleware([roleEnum.coach]),
   respopnseFormatter(async (req: Request) => {
-    const { page, limit } = req.query;
+    const { page, limit, status } = req.query;
+    if (status !== undefined && status !== questionnaireStatusEnum.pending && status !== questionnaireStatusEnum.reviewed) throw new exceptions.BadRequestException("Invalid questionnaire status");
     return {
       status: 200,
       msg: "Pending requests retrieved",
       data: await userService.getPendingRequests(
         page === undefined ? undefined : Number(page),
         limit === undefined ? undefined : Number(limit),
+        status as questionnaireStatusEnum.pending | questionnaireStatusEnum.reviewed | undefined,
       ),
     };
   }),

@@ -35,6 +35,9 @@ progressRouter.get("/clients/:clientId/check-ins", authenticate, roleBasedAccess
 progressRouter.get("/clients/:clientId/summary", authenticate, roleBasedAccessMiddleware([roleEnum.coach]), validator(coachProgressSummarySchema),
   respopnseFormatter(async (req: Request) => ({ status: 200, msg: "Client progress retrieved", data: await progressService.getClientSummary(req.validate.params.clientId) })));
 
+progressRouter.get("/clients/:clientId/exercise-summary", authenticate, roleBasedAccessMiddleware([roleEnum.coach]), validator(coachProgressSummarySchema),
+  respopnseFormatter(async (req: Request) => ({ status: 200, msg: "Client exercise summary retrieved", data: await progressService.getClientExerciseSummary(req.validate.params.clientId) })));
+
 progressRouter.get("/clients/:clientId/exercises", authenticate, roleBasedAccessMiddleware([roleEnum.coach]), validator(coachExerciseProgressSchema),
   respopnseFormatter(async (req: Request) => ({ status: 200, msg: "Client exercise progress retrieved", data: await progressService.getClientExerciseProgress(req.validate.params.clientId, req.validate.query.exerciseName) })));
 

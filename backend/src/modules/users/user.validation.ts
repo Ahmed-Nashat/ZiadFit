@@ -15,6 +15,7 @@ export const clientListSchema = () =>
       search: z.string().trim().min(1).max(100).optional(),
       accountStatus: z.enum(["0", "1"]).transform(Number).optional(),
       gender: z.enum(["0", "1"]).transform(Number).optional(),
+      subscriptionStatus: z.enum(["active", "expired", "none"]).optional(),
       page: z.string().regex(/^[1-9]\d*$/).transform(Number).pipe(z.number().int().max(1000000)).optional(),
       limit: z.string().regex(/^[1-9]\d*$/).transform(Number).pipe(z.number().int().max(100)).optional(),
     }),
