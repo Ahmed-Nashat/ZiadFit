@@ -41,7 +41,10 @@ export const fallback = {
     "تعديل الخطة حسب تقدمك",
     "رد على الواتساب خلال 24 ساعة",
   ],
-  certificates: [],
+  certificates: [
+    { title: "Certified Fitness Instructor", issuer: "IASST · 60 Credit Hours · November 2026", image: "/images/certificate-fitness-instructor.png" },
+    { title: "Certified Personal Trainer", issuer: "IASST · 480 Credit Hours · November 2026", image: "/images/certificate-personal-trainer.png" },
+  ],
   faqs: [
     { question: "التدريب الأونلاين بيشتغل إزاي؟", answer: "بعد الاشتراك بتبعت بياناتك، وبيكتبلك خطة تمرين وتغذية مناسبة ليك، وبنتابع على واتساب." },
     { question: "طريقة الدفع إيه؟", answer: "بنتفق عليها على الواتساب بعد ما تختار المدة." },

@@ -271,12 +271,11 @@ function App() {
               {data.certificates.map((c) => (
                 <article className="certificate" key={c.title}>
                   {c.image && (
-                    <a href={c.image} target="_blank" rel="noreferrer">
+                    <a className="certificate-image" href={c.image} target="_blank" rel="noreferrer" aria-label={`${c.title} - عرض الشهادة`}>
                       <img src={c.image} alt={c.title} loading="lazy" />
                     </a>
                   )}
-                  <h3>{c.title}</h3>
-                  <p>{c.issuer}</p>
+                  <div className="certificate-info"><h3 dir="ltr">{c.title}</h3><p dir="ltr">{c.issuer}</p>{c.image && <a href={c.image} target="_blank" rel="noreferrer">عرض الشهادة ↗</a>}</div>
                 </article>
               ))}
             </div>

@@ -59,6 +59,7 @@ body{background:radial-gradient(ellipse at 85% 20%,rgba(61,94,173,.09),transpare
 .comparison{box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
 .pricing-section{background:radial-gradient(ellipse at 80% 40%,rgba(59,80,158,.18),transparent 42%),#111827}
 .price-card,.certificate{background:linear-gradient(145deg,#172131,#0b1019 75%);box-shadow:0 24px 60px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.04)}
+.certificate-grid{grid-template-columns:repeat(2,minmax(0,340px));justify-content:center;gap:24px}.certificate{padding:12px;min-width:0}.certificate-image{display:block;line-height:0}.certificate img{display:block;width:100%;height:auto;object-fit:contain;background:#fff}.certificate-info{padding:18px 8px 8px}.certificate-info h3{margin:0;font-size:17px;text-align:right}.certificate-info p{margin-top:8px;color:var(--muted);font-size:12px;text-align:right}.certificate-info a{display:inline-block;margin-top:14px;color:var(--blue);font-size:12px;font-weight:700}@media(max-width:700px){.certificate-grid{grid-template-columns:minmax(0,340px)}}
 .button{box-shadow:0 8px 22px rgba(232,255,47,.1)}.button.secondary{box-shadow:none}
 @media(prefers-reduced-motion:reduce){.step:hover,.result-card:hover{transform:none}}
 .plan-selector{background:linear-gradient(180deg,#101724,#1a2434);border:1px solid #35445b;box-shadow:inset 0 3px 10px rgba(0,0,0,.3),0 5px 16px rgba(0,0,0,.14)}
