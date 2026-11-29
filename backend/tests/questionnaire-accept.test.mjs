@@ -45,14 +45,14 @@ test("review moves only a pending request to reviewed", async () => {
       assert.equal(args.filter.status, 'pending');
       assert.equal(args.update.status, 'reviewed');
       assert.equal(String(args.update.reviewedBy), coachId);
-      assert.equal(args.update.reviewNotes, 'Contacted');
+      assert.equal('reviewNotes' in args.update, false);
       return {clientId, reviewedBy:coachId, status:'reviewed', toObject: () => ({clientId, reviewedBy:coachId, status:'reviewed'})};
     };
     userRepo.findMany = async () => [
       {_id:clientId, firstName:'Ahmed', lastName:'Ali', phoneNumber:encrypting('+201012345678')},
       {_id:new mongoose.Types.ObjectId(coachId), firstName:'Ziad', lastName:'Coach'},
     ];
-    const result = await questionnaireService.reviewQuestionnaire({questionnaireId, coachId, notes:'Contacted'});
+    const result = await questionnaireService.reviewQuestionnaire({questionnaireId, coachId});
     assert.equal(result.status, 'reviewed');
     assert.equal(result.clientName, 'Ahmed Ali');
     assert.equal(result.clientPhoneNumber, '+201012345678');

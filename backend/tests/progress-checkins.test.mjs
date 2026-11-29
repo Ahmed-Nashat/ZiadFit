@@ -36,21 +36,27 @@ test("check-ins use the authenticated client and hide client IDs", async () => {
 });
 
 test("summary compares previous and first weights and counts completed workouts", async () => {
-  const findOne=checkInModel.findOne, find=checkInModel.find, count=checkInModel.countDocuments, workouts=workoutModel.countDocuments, last=workoutModel.findOne;
+  const findOne=checkInModel.findOne, find=checkInModel.find, count=checkInModel.countDocuments, workouts=workoutModel.countDocuments, last=workoutModel.findOne, aggregate=workoutModel.aggregate;
   try {
     checkInModel.findOne=(filter)=>{assert.equal(String(filter.clientId),clientId);return query({weightKg:80,createdAt:new Date('2026-01-01')});};
     checkInModel.find=()=>query([{weightKg:74,createdAt:new Date('2026-03-01')},{weightKg:76,createdAt:new Date('2026-02-01')}]);
     checkInModel.countDocuments=async()=>3;
     workoutModel.countDocuments=async (filter)=>{assert.equal(filter.status,'completed');return 5;};
     workoutModel.findOne=()=>query({finishedAt:new Date('2026-03-02')});
+    workoutModel.aggregate=async (pipeline)=> {
+      assert.equal(String(pipeline[0].$match.clientId), clientId);
+      if (pipeline.some((stage) => stage.$unwind)) return [{count: 8, sets: 24}];
+      return [{thisWeek: 2, lastWeek: 1, thisMonth: 3, lastMonth: 2}];
+    };
     const result=await progressService.getSummary(clientId);
     assert.equal(result.firstWeightKg,80);assert.equal(result.latestWeightKg,74);
     assert.equal(result.changeFromFirstKg,-6);assert.equal(result.changeFromPreviousKg,-2);
     assert.equal(result.completedWorkouts,5);assert.deepEqual(result.weightHistory.map(x=>x.weightKg),[76,74]);
+    assert.equal(result.completedExercises,8);assert.equal(result.completedSets,24);assert.equal(result.workoutPeriods.thisWeek,2);
     checkInModel.findOne=()=>query(null);checkInModel.find=()=>query([]);workoutModel.findOne=()=>query(null);
     const empty=await progressService.getSummary(clientId);
     assert.equal(empty.latestWeightKg,null);assert.equal(empty.changeFromPreviousKg,null);
-  } finally {checkInModel.findOne=findOne;checkInModel.find=find;checkInModel.countDocuments=count;workoutModel.countDocuments=workouts;workoutModel.findOne=last;}
+  } finally {checkInModel.findOne=findOne;checkInModel.find=find;checkInModel.countDocuments=count;workoutModel.countDocuments=workouts;workoutModel.findOne=last;workoutModel.aggregate=aggregate;}
 });
 
 test("exercise progress is client scoped and reports recent completed sets", async () => {

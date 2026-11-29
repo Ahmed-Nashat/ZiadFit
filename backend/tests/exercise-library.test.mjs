@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { exerciseService } from "../dist/src/modules/exercises/exercise.service.js";
 import { createExerciseSchema, listExercisesSchema, searchExercisesSchema, updateExerciseSchema, archiveExerciseSchema } from "../dist/src/modules/exercises/exercise.validation.js";
 import { exerciseRepo } from "../dist/src/common/repo/exercise.repo.js";
+import { exerciseModel } from "../dist/src/database/models/exercise.model.js";
 import { roleBasedAccessMiddleware } from "../dist/src/common/middleware/authorization.js";
 import { roleEnum } from "../dist/src/common/enums/role.enum.js";
 
@@ -18,7 +19,7 @@ test("exercise validation requires fields and checks video URLs", () => {
   assert.equal(listExercisesSchema().safeParse({ query: { page: "0" } }).success, false);
   assert.equal(listExercisesSchema().safeParse({ query: { limit: "101" } }).success, false);
   assert.equal(listExercisesSchema().safeParse({ query: { muscleGroup: " " } }).success, false);
-  assert.deepEqual(listExercisesSchema().parse({ query: {} }).query, { page: 1, limit: 10 });
+  assert.deepEqual(listExercisesSchema().parse({ query: {} }).query, { page: 1, limit: 10, status: "active" });
   assert.equal(searchExercisesSchema().safeParse({ query: { name: "  " } }).success, false);
   assert.equal(searchExercisesSchema().parse({ query: { name: " squat " } }).query.name, "squat");
   assert.equal(updateExerciseSchema().safeParse({ params:{exerciseId:coachId}, body:{} }).success, false);
@@ -39,7 +40,9 @@ test("only coach roles pass authorization", () => {
 test("creation uses the authenticated coach and listing uses pagination", async () => {
   const create = exerciseRepo.create;
   const pagination = exerciseRepo.paggination;
+  const distinct = exerciseModel.distinct;
   try {
+    exerciseModel.distinct = async () => [];
     exerciseRepo.create = async ({ data }) => data;
     const result = await exerciseService.createExercise(coachId, input);
     assert.equal(String(result.createdBy), coachId);
@@ -65,6 +68,7 @@ test("creation uses the authenticated coach and listing uses pagination", async 
   } finally {
     exerciseRepo.create = create;
     exerciseRepo.paggination = pagination;
+    exerciseModel.distinct = distinct;
   }
 });
 
