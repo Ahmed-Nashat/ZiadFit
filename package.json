@@ -8,19 +8,24 @@
     "build": "vite build landing-page",
     "preview": "vite preview landing-page",
     "typecheck": "tsc --noEmit",
-    "start:dev": "tsc && concurrently -k \"tsc --watch\" \"cross-env NODE_ENV=development node --watch backend/dist/main.js\""
+    "start:dev": "tsc && concurrently -k \"tsc --watch\" \"cross-env NODE_ENV=development node --watch backend/dist/main.js\"",
+    "build:vercel": "tsc && vite build landing-page"
   },
   "dependencies": {
+    "bcrypt": "^6.0.0",
     "concurrently": "^10.0.7",
+    "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "helmet": "^8.3.0",
+    "jsonwebtoken": "^9.0.3",
     "mongodb": "^7.9.0",
     "mongoose": "^9.12.2",
     "nodemailer": "^10.6.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "redis": "^6.3.1"
+    "redis": "^6.3.1",
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",
@@ -29,10 +34,7 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^26.6.6",
     "@types/nodemailer": "^8.0.2",
-    "bcrypt": "^6.0.0",
-    "cors": "^2.8.6",
     "cross-env": "^10.1.0",
-    "jsonwebtoken": "^9.0.3",
     "typescript": "^7.0.2",
     "vite": "^6.0.0"
   }

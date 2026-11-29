@@ -1,4 +1,4 @@
-const apiBase = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://localhost:3000" : "");
+const apiBase = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://localhost:3000" : "/api");
 const accessKey = "ziadfit.admin.accessToken";
 const refreshKey = "ziadfit.admin.refreshToken";
 let refreshing;

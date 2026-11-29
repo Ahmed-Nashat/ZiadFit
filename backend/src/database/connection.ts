@@ -8,4 +8,4 @@ export default async () => {
   console.info(`DB connected: ${mongoose.connection.name}`);
 };
 
-dns.setServers(["1.1.1.1", "8.8.8.8"]);
+if (!process.env.VERCEL) dns.setServers(["1.1.1.1", "8.8.8.8"]);

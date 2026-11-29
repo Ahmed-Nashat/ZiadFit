@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import "./auth.css";
 
-const apiBase = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://localhost:3000" : "");
+const apiBase = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://localhost:3000" : "/api");
 
 async function request(path, body) {
   const response = await fetch(`${apiBase}/auth/${path}`, {
