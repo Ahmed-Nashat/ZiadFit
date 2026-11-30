@@ -16,7 +16,7 @@ export const coachWorkoutHistorySchema = () => workoutHistorySchema().extend({
 });
 
 export const startWorkoutSchema = () => z.object({
-  body: z.strictObject({ dayName: z.string().trim().min(1).max(80) }),
+  body: z.strictObject({ dayName: z.string().trim().min(1).max(80), weekNumber: z.number().int().min(1).max(4).optional() }),
 });
 
 export const finishWorkoutSchema = () => z.object({

@@ -18,7 +18,9 @@ async function request(path, body) {
 }
 
 function Field({ label, name, type = "text", value, onChange, ...props }) {
-  return <label className="auth-field"><span>{label}</span><input name={name} type={type} value={value} onChange={onChange} {...props} /></label>;
+  const [visible, setVisible] = useState(false);
+  if (type !== "password") return <label className="auth-field"><span>{label}</span><input name={name} type={type} value={value} onChange={onChange} {...props} /></label>;
+  return <div className="auth-field"><label htmlFor={`auth-${name}`}>{label}</label><div className="auth-password"><input id={`auth-${name}`} name={name} type={visible ? "text" : "password"} value={value} onChange={onChange} {...props}/><button type="button" onClick={() => setVisible(!visible)} aria-label={visible ? `إخفاء ${label}` : `إظهار ${label}`} aria-pressed={visible}>{visible ? "إخفاء" : "إظهار"}</button></div></div>;
 }
 
 function DatePicker({ value, onChange }) {

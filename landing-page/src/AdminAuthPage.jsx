@@ -5,6 +5,7 @@ import { loginCoach } from "./coach-session";
 export default function AdminAuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -34,7 +35,7 @@ export default function AdminAuthPage() {
           {error && <div className="auth-alert error" role="alert">{error}</div>}
           <form className="auth-form" onSubmit={submit}>
             <label className="auth-field"><span>البريد الإلكتروني</span><input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required dir="ltr" placeholder="name@example.com" autoComplete="username"/></label>
-            <label className="auth-field"><span>كلمة المرور</span><input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required dir="ltr" autoComplete="current-password"/></label>
+            <div className="auth-field"><label htmlFor="coach-password">كلمة المرور</label><div className="auth-password"><input id="coach-password" type={passwordVisible ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} required dir="ltr" autoComplete="current-password"/><button type="button" onClick={() => setPasswordVisible(!passwordVisible)} aria-label={passwordVisible ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"} aria-pressed={passwordVisible}>{passwordVisible ? "إخفاء" : "إظهار"}</button></div></div>
             <button className="button full auth-submit" type="submit" disabled={busy}>{busy ? "جاري تسجيل الدخول..." : "تسجيل الدخول"} <span>←</span></button>
           </form>
           <div className="auth-switch"><a href="/login">تسجيل دخول العملاء</a></div>

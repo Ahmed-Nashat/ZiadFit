@@ -4,6 +4,7 @@ export interface IWorkout {
   clientId: Types.ObjectId;
   planId: Types.ObjectId;
   dayName: string;
+  weekNumber?: number;
   status: "inProgress" | "completed";
   startedAt: Date;
   finishedAt?: Date;
@@ -12,6 +13,10 @@ export interface IWorkout {
     exerciseName: string;
     targetSets: number;
     targetReps: number;
+    repsGuidance?: string;
+    rir?: string;
+    warmupSets?: string;
+    restGuidance?: string;
     notes?: string;
     sets: { setNumber: number; reps: number; weightKg?: number }[];
   }[];

@@ -4,6 +4,7 @@ import type { ICheckIn } from "../../common/interface/check-in.interface.js";
 const checkInSchema = new mongoose.Schema<ICheckIn>({
   clientId: { type: mongoose.Schema.Types.ObjectId, ref: "user", required: true },
   weightKg: { type: Number, required: true, min: 0.01, max: 1000 },
+  bodyFatPercent: { type: Number, min: 0, max: 100 },
   note: { type: String, trim: true, maxlength: 2000 },
 }, { timestamps: true, strict: true });
 

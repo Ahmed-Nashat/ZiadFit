@@ -40,15 +40,15 @@ export function WorkoutExercise({ exercise, onSaved, busy, setBusy, setError }) 
     finally { setPreviousLoading(false); }
   }
 
-  return <section className="workout-exercise"><div className="workout-exercise-heading"><div><h3 dir="auto">{exercise.exerciseName}</h3><p>المطلوب: {exercise.targetSets} مجموعات × {exercise.targetReps} تكرار</p></div><button type="button" className="client-account-refresh" onClick={loadPrevious} disabled={previousLoading}>{previousLoading ? "جاري التحميل..." : "أداؤك السابق"}</button></div>
-    {exercise.notes && <p className="workout-note" dir="auto">{exercise.notes}</p>}
+  return <section className="workout-exercise"><div className="workout-exercise-heading"><div><h3 dir="auto">{exercise.exerciseName}</h3><p>المطلوب: {exercise.targetSets} مجموعات × {exercise.repsGuidance || exercise.targetReps} تكرار</p></div><button type="button" className="client-account-refresh" onClick={loadPrevious} disabled={previousLoading}>{previousLoading ? "جاري التحميل..." : "أداؤك السابق"}</button></div>
+    {exercise.rir && <p className="workout-note">RIR: {exercise.rir}</p>}{exercise.warmupSets && <p className="workout-note">التسخين: {exercise.warmupSets}</p>}{exercise.restGuidance && <p className="workout-note">الراحة: {exercise.restGuidance}</p>}{exercise.notes && <p className="workout-note" dir="auto">{exercise.notes}</p>}
     {previous !== undefined && <div className="workout-previous">{previous ? <>آخر مجموعات مسجلة: {previous.sets.map((set) => `${set.reps} تكرار${set.weightKg != null ? ` / ${set.weightKg} كجم` : ""}`).join("، ")}</> : "لا توجد مجموعات سابقة لهذا التمرين."}</div>}
     {exercise.sets.length > 0 && <div className="workout-sets">{exercise.sets.map((set) => <div key={set.setNumber}><span>مجموعة {set.setNumber}{set.setNumber > exercise.targetSets ? " (إضافية)" : ""}</span><strong>{set.reps} تكرار{set.weightKg != null ? ` · ${set.weightKg} كجم` : " · أضف الوزن"}</strong>{set.setNumber > exercise.targetSets && (confirmExtra === set.setNumber ? <span><button type="button" className="workout-button secondary" disabled={busy} onClick={() => removeExtra(set.setNumber)}>تأكيد الحذف</button> <button type="button" className="workout-button secondary" disabled={busy} onClick={() => setConfirmExtra(null)}>إلغاء</button></span> : <button type="button" className="workout-button secondary" disabled={busy} onClick={() => setConfirmExtra(set.setNumber)}>حذف الإضافية</button>)}</div>)}</div>}
     {next != null ? <form className="workout-set-form" onSubmit={submit}><label><span>تكرارات المجموعة {next}</span><input type="number" dir="ltr" min="1" max="1000" step="1" value={missingWeight ? missingWeight.reps : reps} onChange={(event) => setReps(event.target.value)} required readOnly={!!missingWeight} disabled={busy}/></label><label><span>الوزن بالكيلوجرام (اكتب 0 إذا بدون وزن)</span><input type="number" dir="ltr" min="0" max="2000" step="any" value={weight} onChange={(event) => setWeight(event.target.value)} required disabled={busy}/></label><button type="submit" className="workout-button" disabled={busy}>{busy ? "جاري الحفظ..." : missingWeight ? "حفظ الوزن" : "حفظ المجموعة +"}</button></form> : <p className="workout-note">تم تسجيل المجموعات المطلوبة لهذا التمرين.</p>}
   </section>;
 }
 
-export default function ClientWorkout({ plan, subscription, subscriptionError, onRetry, onComplete }) {
+export default function ClientWorkout({ plan, weekNumber = 1, subscription, subscriptionError, onRetry, onComplete }) {
   const [active, setActive] = useState(null);
   const [loading, setLoading] = useState(true);
   const [retry, setRetry] = useState(0);
@@ -68,7 +68,7 @@ export default function ClientWorkout({ plan, subscription, subscriptionError, o
 
   async function start(dayName) {
     setBusy(true); setError(""); setNotice("");
-    try { const workout = await clientRequest("/workouts/start", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dayName }) }); setActive(workout); }
+    try { const workout = await clientRequest("/workouts/start", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dayName, weekNumber }) }); setActive(workout); }
     catch (err) { if (!handleAuth(err)) { setError(message(err)); if (err.status === 409) setRetry((value) => value + 1); } }
     finally { setBusy(false); }
   }

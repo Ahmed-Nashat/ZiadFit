@@ -1,8 +1,26 @@
-﻿{
+{
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "npm run build:vercel",
   "outputDirectory": "landing-page/dist",
-  "functions": { "api/*.js": { "includeFiles": "backend/dist/**" } },
-  "crons": [{ "path": "/api/_cron/subscription-reminders", "schedule": "0 * * * *" }],
-  "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }]
+  "functions": {
+    "api/*.js": {
+      "includeFiles": "backend/dist/**"
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/_cron/subscription-reminders",
+      "schedule": "0 0 * * *"
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "/api/gateway?__route=:path*"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
+    }
+  ]
 }

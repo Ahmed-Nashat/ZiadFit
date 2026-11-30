@@ -27,7 +27,7 @@ class WorkoutService {
     };
   }
 
-  async startWorkout(clientId: string, dayName: string) {
+  async startWorkout(clientId: string, dayName: string, weekNumber = 1) {
     const clientObjectId = new Types.ObjectId(clientId);
     const active = await workoutRepo.findOne({
       filter: { clientId: clientObjectId, status: "inProgress" },
@@ -39,7 +39,7 @@ class WorkoutService {
     })) as HydratedDocument<ITrainingPlan> | null;
     if (!plan) throw new NotFoundException("Training plan not found");
     const day = plan.days.find(
-      (item) => item.name.trim().toLowerCase() === dayName.trim().toLowerCase(),
+      (item) => (item.weekNumber ?? 1) === weekNumber && item.name.trim().toLowerCase() === dayName.trim().toLowerCase(),
     );
     if (!day) throw new NotFoundException("Training day not found");
     if (!day.exercises.length)
@@ -59,11 +59,16 @@ class WorkoutService {
           clientId: clientObjectId,
           planId: plan._id,
           dayName: day.name,
+          weekNumber,
           exercises: day.exercises.map((item) => ({
             exerciseId: item.exerciseId,
             exerciseName: names.get(String(item.exerciseId))!,
             targetSets: item.sets,
             targetReps: item.reps,
+            ...(item.repsGuidance ? { repsGuidance: item.repsGuidance } : {}),
+            ...(item.rir ? { rir: item.rir } : {}),
+            ...(item.warmupSets ? { warmupSets: item.warmupSets } : {}),
+            ...(item.restGuidance ? { restGuidance: item.restGuidance } : {}),
             ...(item.notes ? { notes: item.notes } : {}),
             sets: [],
           })),

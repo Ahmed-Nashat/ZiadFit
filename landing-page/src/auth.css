@@ -363,3 +363,8 @@
 .payment-upload input[type="file"]{padding:10px;cursor:pointer}
 .payment-upload input[type="file"]::file-selector-button{border:0;background:#405de5;color:#fff;padding:8px 12px;margin-inline-end:10px;cursor:pointer}
 .payment-upload small{color:#9aa6b8;line-height:1.7}
+
+.auth-password { position: relative; }
+.auth-password input { width: 100%; padding-right: 80px; }
+.auth-password button { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: #91bcff; cursor: pointer; font: inherit; font-weight: 700; padding: 8px; }
+.auth-password button:focus-visible { outline: 2px solid #e9ff58; outline-offset: 2px; }

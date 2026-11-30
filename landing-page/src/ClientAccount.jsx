@@ -5,6 +5,7 @@ import ClientWorkout from "./ClientWorkout";
 import ClientProgress from "./ClientProgress";
 import ClientCheckIns from "./ClientCheckIns";
 import ClientProfile from "./ClientProfile";
+import TrainingGuide from "./TrainingGuide";
 
 const questions = [
   ["primaryGoal", "هدفك الأساسي", "text"], ["secondaryGoal", "هدف إضافي (اختياري)", "text"],
@@ -24,6 +25,7 @@ export default function ClientAccount() {
   const [profile, setProfile] = useState(null);
   const [questionnaire, setQuestionnaire] = useState(undefined);
   const [plan, setPlan] = useState(null);
+  const [planWeek, setPlanWeek] = useState(1);
   const [planError, setPlanError] = useState("");
   const [subscription, setSubscription] = useState(null);
   const [subscriptionError, setSubscriptionError] = useState(false);
@@ -103,7 +105,7 @@ export default function ClientAccount() {
       <div className="client-account-nav" role="tablist" aria-label="أقسام الحساب">{[
         ...((plan || questionnaire?.status === "accepted") ? [["plan", "خطتي"]] : []),
         ...((questionnaire || plan) ? [["progress", "تقدمي"], ["history", "السجل"], ["checkins", "تحديثاتي"]] : []),
-        ["profile", "حسابي"],
+        ["guide", "دليل التدريب"], ["profile", "حسابي"],
       ].map(([tab, label]) => <button key={tab} type="button" role="tab" id={`client-tab-${tab}`} aria-selected={selectedTab === tab} aria-controls={`client-panel-${tab}`} tabIndex={selectedTab === tab ? 0 : -1} onClick={() => setActiveTab(tab)} onKeyDown={(event) => {
         const tabs = Array.from(event.currentTarget.parentElement.querySelectorAll('[role="tab"]'));
         const index = tabs.indexOf(event.currentTarget);
@@ -116,13 +118,14 @@ export default function ClientAccount() {
         event.preventDefault(); tabs[next].focus(); tabs[next].click();
       }}>{label}</button>)}</div>
       <div role="tabpanel" id="client-panel-plan" aria-labelledby="client-tab-plan" hidden={selectedTab !== "plan"}>
-      {(questionnaire?.status === "accepted" || plan || profile.accountStatus === 1) && <section id="client-plan" className="client-account-card"><span className="client-account-kicker">رحلتك</span><h2>خطتك التدريبية</h2>{planError ? <><p role="alert">{planError}</p><button className="client-account-refresh" type="button" onClick={() => setAttempt((value) => value + 1)}>إعادة المحاولة</button></> : !plan ? <p>لا توجد خطة متاحة حالياً.</p> : <><h3>{plan.title}</h3>{plan.days.length ? <div className="client-plan-grid">{plan.days.map((day) => <div className="client-plan-day" key={day.name}><h4>{day.name}</h4>{day.exercises.map((exercise, index) => <div className="client-plan-exercise" key={`${exercise.exerciseName}-${index}`}><div><strong dir="auto">{exercise.exerciseName || "تمرين غير متاح"}</strong>{exercise.exerciseDetails?.muscleGroup && <span dir="auto">{exercise.exerciseDetails.muscleGroup}</span>}{exercise.exerciseDetails?.equipment && <span dir="auto">{exercise.exerciseDetails.equipment}</span>}{exercise.exerciseDetails?.instructions && <details><summary>تعليمات التمرين</summary><p dir="auto">{exercise.exerciseDetails.instructions}</p></details>}<span>{exercise.sets} مجموعات × {exercise.reps} تكرار</span>{exercise.notes && <p dir="auto">{exercise.notes}</p>}</div>{safeVideo(exercise.exerciseDetails?.videoUrl) && <a href={safeVideo(exercise.exerciseDetails.videoUrl)} target="_blank" rel="noopener noreferrer">الفيديو ↗</a>}</div>)}</div>)}</div> : <p>لم تُضف أيام للخطة بعد.</p>}</>}</section>}
-      {profile.accountStatus !== 1 && (plan || subscriptionError) && <ClientWorkout plan={plan} subscription={subscription} subscriptionError={subscriptionError} onComplete={() => setWorkoutRevision((value) => value + 1)} onRetry={() => setAttempt((value) => value + 1)}/>}
+      {(questionnaire?.status === "accepted" || plan || profile.accountStatus === 1) && <section id="client-plan" className="client-account-card"><span className="client-account-kicker">رحلتك</span><h2>خطتك التدريبية</h2>{planError ? <><p role="alert">{planError}</p><button className="client-account-refresh" type="button" onClick={() => setAttempt((value) => value + 1)}>إعادة المحاولة</button></> : !plan ? <p>لا توجد خطة متاحة حالياً.</p> : <><h3>{plan.title}</h3><label>الأسبوع <select value={planWeek} onChange={(event) => setPlanWeek(Number(event.target.value))}>{[1, 2, 3, 4].map((n) => <option key={n} value={n}>الأسبوع {n}</option>)}</select></label>{plan.weekGoals?.[planWeek - 1] && <p>هدف الأسبوع: {plan.weekGoals[planWeek - 1]}</p>}{plan.days.filter((day) => (day.weekNumber || 1) === planWeek).length ? <div className="client-plan-grid">{plan.days.filter((day) => (day.weekNumber || 1) === planWeek).map((day) => <div className="client-plan-day" key={day.name}><h4>{day.name}</h4>{day.exercises.map((exercise, index) => <div className="client-plan-exercise" key={`${exercise.exerciseName}-${index}`}><div><strong dir="auto">{exercise.exerciseName || "تمرين غير متاح"}</strong>{exercise.exerciseDetails?.muscleGroup && <span dir="auto">{exercise.exerciseDetails.muscleGroup}</span>}{exercise.exerciseDetails?.equipment && <span dir="auto">{exercise.exerciseDetails.equipment}</span>}{exercise.exerciseDetails?.instructions && <details><summary>تعليمات التمرين</summary><p dir="auto">{exercise.exerciseDetails.instructions}</p></details>}<span>{exercise.sets} مجموعات × {exercise.repsGuidance || exercise.reps} تكرار</span>{exercise.rir && <span>RIR: {exercise.rir}</span>}{exercise.warmupSets && <span>التسخين: {exercise.warmupSets}</span>}{exercise.restGuidance && <span>الراحة: {exercise.restGuidance}</span>}{exercise.notes && <p dir="auto">{exercise.notes}</p>}</div>{safeVideo(exercise.exerciseDetails?.videoUrl) && <a href={safeVideo(exercise.exerciseDetails.videoUrl)} target="_blank" rel="noopener noreferrer">الفيديو ↗</a>}</div>)}</div>)}</div> : <p>لم تُضف أيام للخطة بعد.</p>}</>}</section>}
+      {profile.accountStatus !== 1 && (plan || subscriptionError) && <ClientWorkout plan={plan ? { ...plan, days: plan.days.filter((day) => (day.weekNumber || 1) === planWeek) } : plan} weekNumber={planWeek} subscription={subscription} subscriptionError={subscriptionError} onComplete={() => setWorkoutRevision((value) => value + 1)} onRetry={() => setAttempt((value) => value + 1)}/>}
       </div>
       {(questionnaire || plan) && <ClientProgress plan={plan} workoutRevision={workoutRevision} activeTab={selectedTab}/>}
       <div role="tabpanel" id="client-panel-checkins" aria-labelledby="client-tab-checkins" hidden={selectedTab !== "checkins"}>
       {(questionnaire || plan) && <ClientCheckIns canSubmit={profile.accountStatus !== 1 && subscription?.status === "active"}/>}
       </div>
+      <div role="tabpanel" id="client-panel-guide" aria-labelledby="client-tab-guide" hidden={selectedTab !== "guide"}><TrainingGuide/></div>
       <div role="tabpanel" id="client-panel-profile" aria-labelledby="client-tab-profile" hidden={selectedTab !== "profile"}>
       <ClientProfile profile={profile} onUpdated={() => setAttempt((value) => value + 1)}/>
       </div>

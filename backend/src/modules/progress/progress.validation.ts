@@ -9,6 +9,7 @@ const clientParams = z.object({ clientId: z.string().regex(/^[a-f\d]{24}$/i, "In
 export const submitCheckInSchema = () => z.object({
   body: z.strictObject({
     weightKg: z.number().min(0.01).max(1000),
+    bodyFatPercent: z.number().min(0).max(100).optional(),
     note: z.string().trim().min(1).max(2000).optional(),
   }),
 });

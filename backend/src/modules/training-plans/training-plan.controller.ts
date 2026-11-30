@@ -40,6 +40,7 @@ trainingPlanRouter.delete(
     data: await trainingPlanService.deleteDay(
       req.validate.params.clientId,
       req.validate.params.dayName,
+      req.validate.query.week,
     ),
   })),
 );

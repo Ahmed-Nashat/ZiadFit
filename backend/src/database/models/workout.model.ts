@@ -12,6 +12,10 @@ const workoutExerciseSchema = new mongoose.Schema({
   exerciseName: { type: String, required: true },
   targetSets: { type: Number, required: true, min: 1 },
   targetReps: { type: Number, required: true, min: 1 },
+  repsGuidance: { type: String, trim: true },
+  rir: { type: String, trim: true },
+  warmupSets: { type: String, trim: true },
+  restGuidance: { type: String, trim: true },
   notes: { type: String, trim: true },
   sets: { type: [loggedSetSchema], default: [] },
 }, { _id: false });
@@ -20,6 +24,7 @@ const workoutSchema = new mongoose.Schema<IWorkout>({
   clientId: { type: mongoose.Schema.Types.ObjectId, ref: "user", required: true },
   planId: { type: mongoose.Schema.Types.ObjectId, ref: "trainingPlan", required: true },
   dayName: { type: String, required: true, trim: true },
+  weekNumber: { type: Number, min: 1, max: 4 },
   status: { type: String, enum: ["inProgress", "completed"], default: "inProgress", required: true },
   startedAt: { type: Date, default: Date.now, required: true },
   finishedAt: Date,

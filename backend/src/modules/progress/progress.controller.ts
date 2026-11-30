@@ -12,6 +12,12 @@ import { submitCheckInSchema, checkInListSchema, coachCheckInListSchema, coachPr
 
 export const progressRouter = Router();
 
+progressRouter.get("/me/workbook", authenticateProfile, roleBasedAccessMiddleware([roleEnum.client]),
+  respopnseFormatter(async (req: Request) => ({ status: 200, msg: "Four-week progress retrieved", data: await progressService.getWorkbookProgress(String(req.user!._id)) })));
+
+progressRouter.get("/clients/:clientId/workbook", authenticate, roleBasedAccessMiddleware([roleEnum.coach]), validator(coachProgressSummarySchema),
+  respopnseFormatter(async (req: Request) => ({ status: 200, msg: "Four-week progress retrieved", data: await progressService.getClientWorkbookProgress(req.validate.params.clientId) })));
+
 progressRouter.get("/coach/dashboard", authenticate, roleBasedAccessMiddleware([roleEnum.coach]), validator(coachDashboardSchema),
   respopnseFormatter(async (req: Request) => ({ status: 200, msg: "Coach dashboard retrieved", data: await coachDashboardService.getOverview(req.validate.query) })));
 
