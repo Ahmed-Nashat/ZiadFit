@@ -25,6 +25,18 @@ const trainingPlanSchema = new mongoose.Schema<ITrainingPlan>({
   weekGoals: { type: [{ type: String, trim: true, maxlength: 500 }], default: [] },
   muscleTargets: { type: Map, of: { type: Number, min: 0, max: 1000 }, default: {} },
   days: { type: [planDaySchema], required: true },
+  cycleId: { type: mongoose.Schema.Types.ObjectId },
+  cycleStartedAt: Date,
+  archivedCycles: { type: [new mongoose.Schema({
+    cycleId: { type: mongoose.Schema.Types.ObjectId, required: true },
+    legacy: { type: Boolean, required: true },
+    startedAt: { type: Date, required: true },
+    endedAt: { type: Date, required: true },
+    title: { type: String, required: true },
+    weekGoals: { type: [String], default: [] },
+    muscleTargets: { type: Map, of: Number, default: {} },
+    days: { type: [planDaySchema], required: true },
+  }, { _id: false })], default: [] },
 }, { timestamps: true, strict: true });
 
 trainingPlanSchema.index({ clientId: 1 }, { unique: true, name: "unique_training_plan_client" });

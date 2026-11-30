@@ -17,6 +17,9 @@ import {
 
 export const trainingPlanRouter = Router();
 
+trainingPlanRouter.post("/clients/:clientId/cycles", authenticate, roleBasedAccessMiddleware([roleEnum.coach]), validator(clientTrainingPlanSchema),
+  respopnseFormatter(async (req: Request) => ({ status: 201, msg: "Training cycle started", data: await trainingPlanService.startCycle(req.validate.params.clientId) })));
+
 trainingPlanRouter.get(
   "/clients/:clientId",
   authenticate,

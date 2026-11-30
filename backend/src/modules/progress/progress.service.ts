@@ -11,20 +11,38 @@ import { calculateWorkbookProgress } from "./workbook-progress.js";
 import type { ICheckIn } from "../../common/interface/check-in.interface.js";
 
 class ProgressService {
-  async getWorkbookProgress(clientId: string) {
-    const id = new Types.ObjectId(clientId);
-    const plan = await trainingPlanModel.findOne({ clientId: id }).lean();
-    if (!plan) return calculateWorkbookProgress([], [], []);
-    const [workouts, exercises] = await Promise.all([
-      workoutModel.find({ clientId: id, planId: plan._id, status: "completed", weekNumber: { $gte: 1, $lte: 4 } }).sort({ finishedAt: -1, _id: -1 }).lean(),
-      exerciseModel.find({ _id: { $in: plan.days.flatMap((day) => day.exercises.map((exercise) => exercise.exerciseId)) } }).select("name muscleGroup").lean(),
-    ]);
-    return { ...calculateWorkbookProgress(plan.days, workouts, exercises), muscleTargets: plan.muscleTargets instanceof Map ? Object.fromEntries(plan.muscleTargets) : (plan.muscleTargets ?? {}) };
+  async getCycles(clientId: string, coach = false) {
+    if (coach) await this.getClient(clientId);
+    const plan = await trainingPlanModel.findOne({ clientId: new Types.ObjectId(clientId) }).lean();
+    if (!plan) return [];
+    return [
+      { id: "current", title: plan.title, startedAt: plan.cycleStartedAt ?? plan.createdAt, endedAt: null, current: true },
+      ...(plan.archivedCycles ?? []).slice().reverse().map((cycle) => ({ id: String(cycle.cycleId), title: cycle.title, startedAt: cycle.startedAt, endedAt: cycle.endedAt, current: false })),
+    ];
   }
 
-  async getClientWorkbookProgress(clientId: string) {
+  async getWorkbookProgress(clientId: string, cycleId = "current") {
+    const id = new Types.ObjectId(clientId);
+    const plan = await trainingPlanModel.findOne({ clientId: id }).lean();
+    if (!plan) {
+      if (cycleId !== "current") throw new NotFoundException("Training cycle not found");
+      return calculateWorkbookProgress([], [], []);
+    }
+    const cycle = cycleId === "current" ? null : (plan.archivedCycles ?? []).find((entry) => String(entry.cycleId) === cycleId);
+    if (cycleId !== "current" && !cycle) throw new NotFoundException("Training cycle not found");
+    const selected = cycle ?? plan;
+    const selectedCycleId = cycle ? (cycle.legacy ? null : cycle.cycleId) : plan.cycleId;
+    const cycleFilter = selectedCycleId ? { cycleId: selectedCycleId } : { cycleId: null };
+    const [workouts, exercises] = await Promise.all([
+      workoutModel.find({ clientId: id, planId: plan._id, ...cycleFilter, status: "completed", weekNumber: { $gte: 1, $lte: 4 } }).sort({ finishedAt: -1, _id: -1 }).lean(),
+      exerciseModel.find({ _id: { $in: selected.days.flatMap((day) => day.exercises.map((exercise) => exercise.exerciseId)) } }).select("name muscleGroup").lean(),
+    ]);
+    return { ...calculateWorkbookProgress(selected.days, workouts, exercises), muscleTargets: selected.muscleTargets instanceof Map ? Object.fromEntries(selected.muscleTargets) : (selected.muscleTargets ?? {}) };
+  }
+
+  async getClientWorkbookProgress(clientId: string, cycleId = "current") {
     await this.getClient(clientId);
-    return this.getWorkbookProgress(clientId);
+    return this.getWorkbookProgress(clientId, cycleId);
   }
   private formatCheckIn(checkIn: HydratedDocument<ICheckIn>) {
     const { clientId: _clientId, ...data } = checkIn.toObject();

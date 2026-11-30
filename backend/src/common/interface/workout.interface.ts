@@ -3,6 +3,7 @@ import type { Types } from "mongoose";
 export interface IWorkout {
   clientId: Types.ObjectId;
   planId: Types.ObjectId;
+  cycleId?: Types.ObjectId;
   dayName: string;
   weekNumber?: number;
   status: "inProgress" | "completed";

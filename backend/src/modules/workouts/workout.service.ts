@@ -58,6 +58,7 @@ class WorkoutService {
         data: {
           clientId: clientObjectId,
           planId: plan._id,
+          ...(plan.cycleId ? { cycleId: plan.cycleId } : {}),
           dayName: day.name,
           weekNumber,
           exercises: day.exercises.map((item) => ({
