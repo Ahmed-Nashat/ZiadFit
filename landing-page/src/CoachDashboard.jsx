@@ -1,3 +1,4 @@
+import CoachSite from "./CoachSite";
 import React, { useEffect, useState } from "react";
 import { clearCoachSession, getCoach, isAuthenticationError, logoutCoach } from "./coach-session";
 import "./coach-dashboard.css";
@@ -27,6 +28,7 @@ export default function CoachDashboard({ page: initialPage = "overview" }) {
       else if (path === "/admin/exercises") setPage("exercises");
       else if (path === "/admin/plans") setPage("plans");
       else if (path === "/admin/progress") setPage("progress");
+      else if (path === "/admin/site") setPage("site");
       else if (path === "/admin/account") setPage("account");
       else window.location.reload();
     };
@@ -38,7 +40,7 @@ export default function CoachDashboard({ page: initialPage = "overview" }) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     if (page === nextPage) return;
-    const paths = { overview: "/admin/dashboard", requests: "/admin/requests", clients: "/admin/clients", exercises: "/admin/exercises", plans: "/admin/plans", progress: "/admin/progress", account: "/admin/account" };
+    const paths = { overview: "/admin/dashboard", requests: "/admin/requests", clients: "/admin/clients", exercises: "/admin/exercises", plans: "/admin/plans", progress: "/admin/progress", account: "/admin/account", site: "/admin/site" };
     window.history.pushState(null, "", paths[nextPage]);
     setPage(nextPage);
     window.scrollTo(0, 0);
@@ -72,14 +74,14 @@ export default function CoachDashboard({ page: initialPage = "overview" }) {
     <aside className="coach-sidebar">
       <a className="logo coach-logo" href="/admin/dashboard" onClick={(event) => navigate(event, "overview")} dir="ltr" aria-label="ZiadFit"><b>ZIAD<span>FIT</span></b></a>
       <div className="coach-nav-label">لوحة الكوتش</div>
-      <nav aria-label="قائمة لوحة الكوتش"><a className={page === "overview" ? "coach-nav-active" : "coach-nav-link"} href="/admin/dashboard" onClick={(event) => navigate(event, "overview")} aria-current={page === "overview" ? "page" : undefined}><span>▦</span> الرئيسية</a><a className={page === "requests" ? "coach-nav-active" : "coach-nav-link"} href="/admin/requests" onClick={(event) => navigate(event, "requests")} aria-current={page === "requests" ? "page" : undefined}><span>01</span> الطلبات</a><a className={["clients", "plans", "progress"].includes(page) ? "coach-nav-active" : "coach-nav-link"} href="/admin/clients" onClick={(event) => navigate(event, "clients")} aria-current={["clients", "plans", "progress"].includes(page) ? "page" : undefined}><span>02</span> العملاء</a><a className={page === "exercises" ? "coach-nav-active" : "coach-nav-link"} href="/admin/exercises" onClick={(event) => navigate(event, "exercises")} aria-current={page === "exercises" ? "page" : undefined}><span>03</span> مكتبة التمارين</a><a className={page === "account" ? "coach-nav-active" : "coach-nav-link"} href="/admin/account" onClick={(event) => navigate(event, "account")} aria-current={page === "account" ? "page" : undefined}><span>04</span> حسابي</a></nav>
+      <nav aria-label="قائمة لوحة الكوتش"><a className={page === "overview" ? "coach-nav-active" : "coach-nav-link"} href="/admin/dashboard" onClick={(event) => navigate(event, "overview")} aria-current={page === "overview" ? "page" : undefined}><span>▦</span> الرئيسية</a><a className={page === "requests" ? "coach-nav-active" : "coach-nav-link"} href="/admin/requests" onClick={(event) => navigate(event, "requests")} aria-current={page === "requests" ? "page" : undefined}><span>01</span> الطلبات</a><a className={["clients", "plans", "progress"].includes(page) ? "coach-nav-active" : "coach-nav-link"} href="/admin/clients" onClick={(event) => navigate(event, "clients")} aria-current={["clients", "plans", "progress"].includes(page) ? "page" : undefined}><span>02</span> العملاء</a><a className={page === "exercises" ? "coach-nav-active" : "coach-nav-link"} href="/admin/exercises" onClick={(event) => navigate(event, "exercises")} aria-current={page === "exercises" ? "page" : undefined}><span>03</span> مكتبة التمارين</a><a className={page === "account" ? "coach-nav-active" : "coach-nav-link"} href="/admin/account" onClick={(event) => navigate(event, "account")} aria-current={page === "account" ? "page" : undefined}><span>04</span> حسابي</a><a className={page === "site" ? "coach-nav-active" : "coach-nav-link"} href="/admin/site" onClick={(event) => navigate(event, "site")} aria-current={page === "site" ? "page" : undefined}><span>05</span> الصفحة الرئيسية</a></nav>
       <button className="coach-logout" type="button" onClick={logout} disabled={loggingOut}>{loggingOut ? "جاري تسجيل الخروج..." : "تسجيل الخروج ←"}</button>
     </aside>
     <main className="coach-main">
-      <header className="coach-topbar"><span>لوحة الكوتش / {page === "requests" ? "الطلبات" : page === "clients" ? "العملاء" : page === "exercises" ? "مكتبة التمارين" : page === "plans" ? "الخطط التدريبية" : page === "progress" ? "التقدم والإحصائيات" : page === "account" ? "حسابي" : "نظرة عامة"}</span><div><small>حساب الكوتش</small><strong>{coach.firstName} {coach.lastName}</strong></div></header>
+      <header className="coach-topbar"><span>لوحة الكوتش / {page === "requests" ? "الطلبات" : page === "clients" ? "العملاء" : page === "exercises" ? "مكتبة التمارين" : page === "plans" ? "الخطط التدريبية" : page === "progress" ? "التقدم والإحصائيات" : page === "account" ? "حسابي" : page === "site" ? "الصفحة الرئيسية" : "نظرة عامة"}</span><div><small>حساب الكوتش</small><strong>{coach.firstName} {coach.lastName}</strong></div></header>
       {page === "overview" && <section className="coach-welcome"><div className="coach-kicker">مساحة الكوتش</div><h1>أهلاً يا كابتن،<br/><em>{coach.firstName}.</em></h1><p>كل اللي تحتاجه لمتابعة عملائك وإدارة رحلتهم هيكون هنا.</p><div className="coach-welcome-line"><span dir="ltr">COACH <bdi>{coach.firstName} {coach.lastName}</bdi></span><span>TRAIN. TRACK. PROGRESS.</span></div></section>}
       {error && <div className="coach-error" role="alert">{error}</div>}
-      {page === "requests" ? <CoachRequests /> : page === "clients" ? <CoachClients /> : page === "exercises" ? <CoachExercises /> : page === "plans" ? <CoachTrainingPlans /> : page === "progress" ? <CoachProgress /> : page === "account" ? <CoachAccount profile={coach} onUpdated={setCoach}/> : <CoachOverview />}
+      {page === "requests" ? <CoachRequests /> : page === "clients" ? <CoachClients /> : page === "exercises" ? <CoachExercises /> : page === "plans" ? <CoachTrainingPlans /> : page === "progress" ? <CoachProgress /> : page === "account" ? <CoachAccount profile={coach} onUpdated={setCoach}/> : page === "site" ? <CoachSite /> : <CoachOverview />}
     </main>
   </div>;
 }

@@ -3,6 +3,7 @@ import cors from "cors";
 import helmet from "helmet";
 import { timingSafeEqual } from "node:crypto";
 import { dbConnection } from "./src/database/index.js";
+import { publicSiteRouter, siteManagementRouter } from "./src/modules/site.controller.js";
 import * as routers from "./src/modules/index.js";
 import { errorHandler } from "./src/common/index.js";
 import { cacheService } from "./src/common/services/cache.service.js";
@@ -10,6 +11,7 @@ import { sendSubscriptionReminders } from "./src/modules/subscriptions/subscript
 
 export const app = express();
 app.use(helmet());
+app.use("/site-management", express.json({ limit: "3mb" }));
 app.use("/auth/signup", express.json({ limit: "3mb" }));
 app.use("/existing-clients", express.json({ limit: "2mb" }));
 app.use(express.json(), cors());
@@ -39,6 +41,8 @@ app.get(
 app.get("/", (_req: Request, res: Response) =>
   res.status(200).json({ msg: "Server is health" }),
 );
+app.use("/public", publicSiteRouter);
+app.use("/site-management", siteManagementRouter);
 app.use("/auth", routers.authRouter);
 app.use("/existing-clients", routers.existingClientsRouter);
 app.use("/user", routers.userRouter);
