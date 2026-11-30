@@ -15,13 +15,20 @@ import type { ITrainingPlan } from "../../common/interface/training-plan.interfa
 interface TrainingPlanData {
   clientId: string;
   title: string;
+  weekGoals?: string[];
+  muscleTargets?: Record<string, number>;
   previousDayName?: string;
   days: {
     name: string;
+    weekNumber?: number;
     exercises: {
       exerciseName: string;
       sets: number;
       reps: number;
+      repsGuidance?: string;
+      rir?: string;
+      warmupSets?: string;
+      restGuidance?: string;
       notes?: string;
     }[];
   }[];
@@ -142,6 +149,7 @@ class TrainingPlanService {
       );
     const incomingDays = data.days.map((day) => ({
       name: day.name,
+      weekNumber: day.weekNumber ?? 1,
       exercises: day.exercises.map(({ exerciseName, ...exercise }) => ({
         ...exercise,
         exerciseId: exercisesByName.get(exerciseName.trim().toLowerCase())!._id,
@@ -149,7 +157,7 @@ class TrainingPlanService {
     }));
     const normalizeDay = (name: string) => name.trim().toLowerCase();
     if (
-      new Set(incomingDays.map((day) => normalizeDay(day.name))).size !==
+      new Set(incomingDays.map((day) => `${day.weekNumber}:${normalizeDay(day.name)}`)).size !==
       incomingDays.length
     )
       throw new BadRequestException(
@@ -163,21 +171,21 @@ class TrainingPlanService {
     if (data.previousDayName) {
       if (incomingDays.length !== 1) throw new BadRequestException("Editing a day requires exactly one day");
       const day = incomingDays[0]!;
-      const index = days.findIndex((existingDay) => normalizeDay(existingDay.name) === normalizeDay(data.previousDayName!));
+      const index = days.findIndex((existingDay) => (existingDay.weekNumber ?? 1) === day.weekNumber && normalizeDay(existingDay.name) === normalizeDay(data.previousDayName!));
       if (index === -1) throw new NotFoundException("Training day not found");
-      if (days.some((existingDay, otherIndex) => otherIndex !== index && normalizeDay(existingDay.name) === normalizeDay(day.name))) {
+      if (days.some((existingDay, otherIndex) => otherIndex !== index && (existingDay.weekNumber ?? 1) === day.weekNumber && normalizeDay(existingDay.name) === normalizeDay(day.name))) {
         throw new ConflictException("Another day already has this name");
       }
       days[index] = day;
     } else {
       for (const day of incomingDays) {
-        const index = days.findIndex((existingDay) => normalizeDay(existingDay.name) === normalizeDay(day.name));
+        const index = days.findIndex((existingDay) => (existingDay.weekNumber ?? 1) === day.weekNumber && normalizeDay(existingDay.name) === normalizeDay(day.name));
         if (index === -1) days.push(day);
         else days[index] = day;
       }
     }
-    if (days.length > 7)
-      throw new BadRequestException("A plan cannot have more than seven days");
+    if ([1, 2, 3, 4].some((week) => days.filter((day) => (day.weekNumber ?? 1) === week).length > 7))
+      throw new BadRequestException("A week cannot have more than seven days");
 
     let plan;
     try {
@@ -188,7 +196,7 @@ class TrainingPlanService {
               __v: existing.__v ?? { $exists: false },
             },
             update: {
-              $set: { title: data.title, days },
+              $set: { title: data.title, days, ...(data.weekGoals ? { weekGoals: data.weekGoals } : {}), ...(data.muscleTargets ? { muscleTargets: data.muscleTargets } : {}) },
               $inc: { __v: 1 },
             },
             options: { runValidators: true },
@@ -198,6 +206,8 @@ class TrainingPlanService {
               clientId,
               createdBy: new Types.ObjectId(coachId),
               title: data.title,
+              weekGoals: data.weekGoals ?? [],
+              muscleTargets: data.muscleTargets ?? {},
               days,
             },
           });
@@ -225,7 +235,7 @@ class TrainingPlanService {
     return (await this.formatPlans([plan]))[0];
   }
 
-  async deleteDay(clientId: string, dayName: string) {
+  async deleteDay(clientId: string, dayName: string, weekNumber = 1) {
     const client = await userRepo.findOne({
       filter: { _id: new Types.ObjectId(clientId), role: roleEnum.client },
     });
@@ -240,7 +250,7 @@ class TrainingPlanService {
     if (!plan) throw new NotFoundException("Training plan not found");
     const days = plan.toObject().days;
     const remaining = days.filter(
-      (day) => day.name.trim().toLowerCase() !== dayName.trim().toLowerCase(),
+      (day) => (day.weekNumber ?? 1) !== weekNumber || day.name.trim().toLowerCase() !== dayName.trim().toLowerCase(),
     );
     if (remaining.length === days.length)
       throw new NotFoundException("Training day not found");

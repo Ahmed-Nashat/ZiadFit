@@ -1,0 +1,9 @@
+.git
+node_modules
+.env
+.env.*
+*.env
+*.env.*
+.vercel
+.source-workbook.xlsx
+coach_zyaead_specs_updated

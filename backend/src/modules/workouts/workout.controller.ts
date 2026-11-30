@@ -56,7 +56,7 @@ workoutRouter.post("/start", authenticate, roleBasedAccessMiddleware([roleEnum.c
   respopnseFormatter(async (req: Request) => ({
     status: 201,
     msg: "Workout started",
-    data: await workoutService.startWorkout(String(req.user!._id), req.validate.body.dayName),
+    data: await workoutService.startWorkout(String(req.user!._id), req.validate.body.dayName, req.validate.body.weekNumber),
   })));
 
 workoutRouter.get("/active", authenticate, roleBasedAccessMiddleware([roleEnum.client]),

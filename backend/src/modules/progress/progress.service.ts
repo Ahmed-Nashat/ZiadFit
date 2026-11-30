@@ -5,9 +5,27 @@ import { checkInRepo } from "../../common/repo/check-in.repo.js";
 import { userRepo } from "../../common/repo/user.repo.js";
 import { checkInModel } from "../../database/models/check-in.model.js";
 import { workoutModel } from "../../database/models/workout.model.js";
+import { trainingPlanModel } from "../../database/models/training-plan.model.js";
+import { exerciseModel } from "../../database/models/exercise.model.js";
+import { calculateWorkbookProgress } from "./workbook-progress.js";
 import type { ICheckIn } from "../../common/interface/check-in.interface.js";
 
 class ProgressService {
+  async getWorkbookProgress(clientId: string) {
+    const id = new Types.ObjectId(clientId);
+    const plan = await trainingPlanModel.findOne({ clientId: id }).lean();
+    if (!plan) return calculateWorkbookProgress([], [], []);
+    const [workouts, exercises] = await Promise.all([
+      workoutModel.find({ clientId: id, planId: plan._id, status: "completed", weekNumber: { $gte: 1, $lte: 4 } }).sort({ finishedAt: -1, _id: -1 }).lean(),
+      exerciseModel.find({ _id: { $in: plan.days.flatMap((day) => day.exercises.map((exercise) => exercise.exerciseId)) } }).select("name muscleGroup").lean(),
+    ]);
+    return { ...calculateWorkbookProgress(plan.days, workouts, exercises), muscleTargets: plan.muscleTargets instanceof Map ? Object.fromEntries(plan.muscleTargets) : (plan.muscleTargets ?? {}) };
+  }
+
+  async getClientWorkbookProgress(clientId: string) {
+    await this.getClient(clientId);
+    return this.getWorkbookProgress(clientId);
+  }
   private formatCheckIn(checkIn: HydratedDocument<ICheckIn>) {
     const { clientId: _clientId, ...data } = checkIn.toObject();
     return data;
@@ -22,8 +40,8 @@ class ProgressService {
     return client;
   }
 
-  async submitCheckIn(clientId: string, data: { weightKg: number; note?: string }) {
-    const checkIn = await checkInRepo.create({ data: { clientId: new Types.ObjectId(clientId), weightKg: data.weightKg, ...(data.note !== undefined ? { note: data.note } : {}) } });
+  async submitCheckIn(clientId: string, data: { weightKg: number; bodyFatPercent?: number; note?: string }) {
+    const checkIn = await checkInRepo.create({ data: { clientId: new Types.ObjectId(clientId), weightKg: data.weightKg, ...(data.bodyFatPercent !== undefined ? { bodyFatPercent: data.bodyFatPercent } : {}), ...(data.note !== undefined ? { note: data.note } : {}) } });
     return this.formatCheckIn(checkIn);
   }
 
@@ -45,7 +63,7 @@ class ProgressService {
     const now = new Date();
     const [first, recent, checkInCount, completedWorkouts, latestWorkout, exerciseCounts, periodCounts] = await Promise.all([
       checkInModel.findOne({ clientId: id }).sort({ createdAt: 1, _id: 1 }).select("weightKg createdAt").lean(),
-      checkInModel.find({ clientId: id }).sort({ createdAt: -1, _id: -1 }).limit(12).select("weightKg createdAt").lean(),
+      checkInModel.find({ clientId: id }).sort({ createdAt: -1, _id: -1 }).limit(12).select("weightKg bodyFatPercent createdAt").lean(),
       checkInModel.countDocuments({ clientId: id }),
       workoutModel.countDocuments({ clientId: id, status: "completed" }),
       workoutModel.findOne({ clientId: id, status: "completed" }).sort({ finishedAt: -1, _id: -1 }).select("finishedAt").lean(),
@@ -87,6 +105,7 @@ class ProgressService {
       changeFromFirstKg: first && latest ? change(latest.weightKg, first.weightKg) : null,
       changeFromPreviousKg: previous && latest ? change(latest.weightKg, previous.weightKg) : null,
       weightHistory: recent.reverse().map((entry) => ({ weightKg: entry.weightKg, recordedAt: entry.createdAt })),
+      bodyFatHistory: recent.filter((entry) => entry.bodyFatPercent !== undefined).map((entry) => ({ bodyFatPercent: entry.bodyFatPercent, recordedAt: entry.createdAt })),
       completedWorkouts,
       completedExercises: exerciseCounts[0]?.count ?? 0,
       completedSets: exerciseCounts[0]?.sets ?? 0,
