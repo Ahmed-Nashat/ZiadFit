@@ -341,7 +341,7 @@
 .auth-gender legend { padding: 0; margin-bottom: 8px; }
 .gender-options { display: flex; gap: 8px; }
 .gender-options label { flex: 1; position: relative; cursor: pointer; }
-.auth-field .gender-options input { position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0; }
+.gender-options input { position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0; }
 .gender-options span { min-height: 50px; display: flex; align-items: center; justify-content: center; color: #cbd8e8; background: #0a101a; border: 1px solid #344258; }
 .gender-options input:checked + span { color: #e8ff2f; border-color: #e8ff2f; background: #18212c; }
 .gender-options input:focus-visible + span { outline: 2px solid #6ebcff; outline-offset: 2px; }
