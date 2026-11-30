@@ -3,6 +3,7 @@ import { userModel } from "../../database/models/user.model.js";
 import { tokenService } from "../services/token.service.js";
 import { tokenTypesEnum } from "../enums/tokentypes.enum.js";
 import { accountStatusEnum } from "../enums/accountStatus.enum.js";
+import { roleEnum } from "../enums/role.enum.js";
 import { compare } from "../security/hashing.js";
 import { UnauthorizedException } from "../exceptions/application.exception.js";
 import jwt from "jsonwebtoken";
@@ -55,6 +56,14 @@ const authenticateRequest =
 
     if (!allowSuspended && user.accountStatus === accountStatusEnum.suspended) {
       throw new UnauthorizedException("Account is suspended");
+    }
+    if (user.role === roleEnum.client) {
+      const current = await userModel.findById(user._id).select("existingClientStatus").lean();
+      if (!current) throw new UnauthorizedException("User not found");
+      const status = current?.existingClientStatus;
+      user.existingClientStatus = status;
+      const allowRequestStatus = req.baseUrl.endsWith("/auth") && ["/me", "/logout"].includes(req.path);
+      if (status && status !== "approved" && !allowRequestStatus) throw new UnauthorizedException("Existing client request is awaiting approval");
     }
     req.user = user;
     next();

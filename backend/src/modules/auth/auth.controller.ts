@@ -38,6 +38,7 @@ authRouter.get(
         role: user.role,
         accountStatus: user.accountStatus,
         emailVerifiedAt: user.emailVerifiedAt,
+        existingClientStatus: user.existingClientStatus ?? null,
       },
     };
   }),
@@ -69,6 +70,8 @@ authRouter.post(
 );
 
 // ---------------------- SIGNUP -----------------------------
+authRouter.post("/signup-existing", validator(authValidation.existingClientSignupSchema),
+  respopnseFormatter(async (req: Request) => { await authService.createExistingClient(req.validate.body); return { status: 200, data: {}, msg: "Verification code sent" }; }));
 authRouter.post(
   "/signup",
   validator(authValidation.signupSchema),
@@ -115,8 +118,8 @@ authRouter.post(
   "/confirm-email",
   validator(authValidation.confirmEmailSchema),
   respopnseFormatter(async (req: Request) => {
-    await authService.confirmEmail(req.validate.body);
-    return { status: 200, data: {}, msg: "Email verified" };
+    const user = await authService.confirmEmail(req.validate.body);
+    return { status: 200, data: { existingClientStatus: user?.existingClientStatus ?? null }, msg: "Email verified" };
   }),
 );
 

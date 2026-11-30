@@ -90,6 +90,11 @@ export const signupSchema = () =>
     body: signBody(),
   });
 
+export const existingClientSignupSchema = () => z.object({ body: z.strictObject({
+  firstName: generalFields.name(), lastName: generalFields.name(), email: generalFields.email(),
+  phoneNumber: generalFields.phoneNumber(), password: generalFields.password(),
+}).refine((data) => ![data.firstName, data.lastName].some((name) => name.trim().toLowerCase() === "admin"), { message: "This name is not allowed" }) });
+
 export const resendSignupOtpSchema = () => z.object({
   body: z.object({ email: generalFields.email() }),
 });

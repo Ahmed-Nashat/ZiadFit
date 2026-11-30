@@ -56,7 +56,7 @@ class UserService {
       return { $or: [{ firstName: pattern }, { lastName: pattern }] };
     });
     return this.userRepo.paggination({
-      filter: { role: enums.roleEnum.client, $and: terms },
+      filter: { role: enums.roleEnum.client, existingClientStatus: { $nin: ["unverified", "pending", "rejected"] }, $and: terms },
       page,
       limit,
       select: ["firstName", "lastName", "email", "accountStatus", "createdAt"],
@@ -79,7 +79,7 @@ class UserService {
     subscriptionStatus?: "active" | "expired" | "none";
     accountStatus?: enums.accountStatusEnum;
   } = {}): Promise<IPgginate<HUser>> {
-    const filter: QueryFilter<IUser> = { role: enums.roleEnum.client };
+    const filter: QueryFilter<IUser> = { role: enums.roleEnum.client, existingClientStatus: { $nin: ["unverified", "pending", "rejected"] } };
     if (accountStatus !== undefined) filter.accountStatus = accountStatus;
     if (gender !== undefined) filter.gender = gender;
     if (subscriptionStatus) {

@@ -11,8 +11,9 @@ export interface IUser {
   accountStatus: enums.accountStatusEnum;
   createdAt: Date;
   updatedAt: Date;
-  gender: enums.genderEnum;
+  gender?: enums.genderEnum;
   credentialsChangedAt?: number;
-  DOB: Date;
+  DOB?: Date;
+  existingClientStatus?: "unverified" | "pending" | "approved" | "rejected";
   paymentProof?: string;
 }

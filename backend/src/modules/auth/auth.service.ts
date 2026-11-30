@@ -11,6 +11,8 @@ import type { signUpDTO, signInDTO } from "./dto/index.js";
 import { max_retries } from "../../config/config.service.js";
 import type { HUser } from "../../database/models/user.model.js";
 import { Types } from "mongoose";
+import { userModel } from "../../database/models/user.model.js";
+import { sendEmail } from "../../common/services/mail.service.js";
 
 // ---------------------- FUNCTIONS TYPES --------------------
 interface IRefreshTokenType {
@@ -46,6 +48,17 @@ interface IForgetPasswordType {
 // -----------------------------------------------------------
 
 class AuthService {
+  async createExistingClient(data: { firstName: string; lastName: string; email: string; phoneNumber: string; password: string }) {
+    if (await this.userRepo.findByEmail({ email: data.email })) throw new exceptions.ConflictException("This email is already registered. Please sign in or reset your password.");
+    let user;
+    try {
+      user = await this.userRepo.create({ data: { ...data, password: await security.hash({ plainText: data.password }), phoneNumber: security.encrypting(data.phoneNumber), existingClientStatus: "unverified" } });
+    } catch (error: unknown) {
+      if (typeof error === "object" && error !== null && "code" in error && error.code === 11000) throw new exceptions.ConflictException("This email is already registered. Please sign in or reset your password.");
+      throw error;
+    }
+    await this.authHelpers.createAndSendOtp({ user, event: enums.eventEnum.signup });
+  }
   private readonly userRepo: repos.UserRepo;
   private readonly chacheService: services.CacheService;
   private readonly authHelpers: AuthHelpers;
@@ -267,9 +280,16 @@ class AuthService {
       );
     user = await this.userRepo.findByIdAndUpdate({
       id: new Types.ObjectId(userId),
-      update: { emailVerifiedAt: new Date() },
+      update: { emailVerifiedAt: new Date(), ...(user.existingClientStatus === "unverified" ? { existingClientStatus: "pending" } : {}) },
     });
     if (!user) throw new exceptions.NotFoundException("User not found");
+    if (user.existingClientStatus === "pending") {
+      try {
+        const coaches = await userModel.find({ role: enums.roleEnum.coach }).select("email").lean();
+        const text = `New verified existing client request\nName: ${user.firstName} ${user.lastName}\nPhone: ${security.dedecrypting(user.phoneNumber)}\nEmail: ${user.email}\nReview: https://ziadfit.vercel.app/admin/requests?type=existing`;
+        await Promise.all(coaches.map((coach) => sendEmail({ recipients: { to: coach.email }, subject: "New existing client request", text })));
+      } catch { console.error("Could not send existing client request notification"); }
+    }
     return user;
   }
 }
