@@ -1,5 +1,29 @@
 import React, { useEffect, useState } from "react";
 
+const number = (value) => Math.round(value * 100) / 100;
+const pct = (value) => value == null ? "—" : `${value}%`;
+
+function Heading({ eyebrow, title, description }) {
+  return <div className="wb-section-heading"><div><span className="wb-eyebrow">{eyebrow}</span><h4>{title}</h4>{description && <p>{description}</p>}</div></div>;
+}
+
+function WeekMetric({ label, completed, planned, percent }) {
+  return <div className="wb-week-metric"><div className="wb-metric-top"><span>{label}</span><strong dir="ltr">{pct(percent)}</strong></div><div className="wb-track" aria-hidden="true"><span style={{ width: `${Math.max(0, Math.min(100, percent ?? 0))}%` }}/></div><small>{planned ? <><bdi>{completed}</bdi> من <bdi>{planned}</bdi> مكتمل</> : "لا توجد خطة لهذا الأسبوع"}</small></div>;
+}
+
+function MuscleCard({ muscle, weeks, target }) {
+  const average = weeks.reduce((sum, week) => sum + (week.muscles[muscle] || 0), 0) / 4;
+  return <article className="wb-detail-card"><div className="wb-card-head"><div><span className="wb-card-label">المجموعة العضلية</span><h5 dir="auto">{muscle}</h5></div><div className="wb-card-summary"><span>المتوسط</span><strong dir="ltr">{average.toFixed(1)}</strong></div></div><div className="wb-week-strip">{weeks.map((week) => <div key={week.week}><span>أسبوع {week.week}</span><strong dir="ltr">{week.muscles[muscle] ?? 0}</strong></div>)}</div><div className="wb-card-foot">الهدف الأسبوعي <strong>{target == null ? "غير محدد" : `${target} مجموعة`}</strong></div></article>;
+}
+
+function VolumeCard({ muscle, weeks }) {
+  return <article className="wb-detail-card"><div className="wb-card-head"><div><span className="wb-card-label">المجموعة العضلية</span><h5 dir="auto">{muscle}</h5></div></div><div className="wb-volume-list">{weeks.map((week) => { const item = week.performedMuscles[muscle]; return <div className="wb-volume-row" key={week.week}><span>الأسبوع {week.week}</span><span><strong><bdi>{item?.sets ?? 0}</bdi></strong> مجموعة <i aria-hidden="true">·</i> <strong><bdi>{number(item?.volumeKg ?? 0)}</bdi></strong> كجم</span></div>; })}</div></article>;
+}
+
+function WeightCard({ exercise }) {
+  return <article className="wb-detail-card wb-weight-card"><div className="wb-card-head"><div><span className="wb-card-label">التمرين</span><h5 dir="auto">{exercise.name}</h5></div><div className="wb-card-summary"><span>الأحدث</span><strong><bdi>{exercise.latest ?? "—"}</bdi><small> كجم</small></strong></div></div><div className="wb-week-strip">{exercise.weights.map((weight, index) => <div key={index}><span>أسبوع {index + 1}</span><strong dir="ltr">{weight ?? "—"}</strong></div>)}</div><div className="wb-card-foot">التغير من الأسبوع 1 <strong dir="auto">{exercise.changeKg == null ? "—" : <><bdi dir="ltr">{exercise.changeKg > 0 ? "+" : ""}{exercise.changeKg}</bdi> كجم {exercise.changePercent != null && <bdi dir="ltr">({exercise.changePercent > 0 ? "+" : ""}{exercise.changePercent}%)</bdi>}</>}</strong></div></article>;
+}
+
 export default function WorkbookProgress({ load, path, revision = 0 }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
@@ -12,10 +36,11 @@ export default function WorkbookProgress({ load, path, revision = 0 }) {
   if (error) return <p role="alert">تعذر تحميل ملخص الأسابيع. <button type="button" onClick={() => setRetry((n) => n + 1)}>حاول مرة أخرى</button></p>;
   if (!data) return <p role="status">جاري تحميل ملخص الأسابيع...</p>;
   const muscles = [...new Set(data.weeks.flatMap((week) => Object.keys(week.muscles)))];
-  return <div className="workbook-progress"><h3>ملخص الأسابيع الأربعة</h3><p>المقارنة حسب أيام الخطة الحالية، باستخدام أحدث حصة مكتملة لكل يوم وأسبوع. الحصص القديمة بدون أسبوع غير محسوبة.</p>
-    <div className="workbook-table"><table><thead><tr><th>الأسبوع</th><th>الحصص المكتملة / المخططة</th><th>الحضور</th><th>التمارين المكتملة / المخططة</th><th>الالتزام</th></tr></thead><tbody>{data.weeks.map((w) => <tr key={w.week}><th>{w.week}</th><td>{w.completedSessions} / {w.plannedSessions}</td><td>{w.attendancePercent == null ? "—" : `${w.attendancePercent}%`}</td><td>{w.completedExercises} / {w.plannedExercises}</td><td>{w.adherencePercent == null ? "—" : `${w.adherencePercent}%`}</td></tr>)}</tbody></table></div>
-    <h4>المجموعات المخططة حسب العضلة</h4>{muscles.length ? <div className="workbook-table"><table><thead><tr><th>العضلة</th><th>الهدف</th>{data.weeks.map((w) => <th key={w.week}>الأسبوع {w.week}</th>)}<th>المتوسط</th></tr></thead><tbody>{muscles.map((muscle) => <tr key={muscle}><th>{muscle}</th><td>{data.muscleTargets?.[muscle] ?? "—"}</td>{data.weeks.map((w) => <td key={w.week}>{w.muscles[muscle] || 0}</td>)}<td>{(data.weeks.reduce((sum, w) => sum + (w.muscles[muscle] || 0), 0) / 4).toFixed(1)}</td></tr>)}</tbody></table></div> : <p>لا توجد تمارين مخططة.</p>}
-    <h4>المجموعات المنفذة وحجم التدريب</h4><p>حجم التدريب = مجموع الوزن × التكرارات بالكيلوجرام للحصص المحتسبة؛ المجموعات بلا وزن مسجل لا تضيف حجماً.</p>{muscles.length > 0 && <div className="workbook-table"><table><thead><tr><th>العضلة</th>{data.weeks.map((w) => <th key={w.week}>الأسبوع {w.week}</th>)}</tr></thead><tbody>{muscles.map((muscle) => <tr key={muscle}><th>{muscle}</th>{data.weeks.map((w) => <td key={w.week}>{w.performedMuscles[muscle]?.sets || 0} مجموعة · {Math.round((w.performedMuscles[muscle]?.volumeKg || 0) * 100) / 100} كجم</td>)}</tr>)}</tbody></table></div>}
-    <h4>أعلى وزن لكل تمرين بالكيلوجرام</h4>{data.exerciseWeights.length ? <div className="workbook-table"><table><thead><tr><th>التمرين</th>{data.weeks.map((w) => <th key={w.week}>الأسبوع {w.week}</th>)}<th>الأحدث</th><th>التغير من الأسبوع 1</th></tr></thead><tbody>{data.exerciseWeights.map((exercise) => <tr key={exercise.exerciseId}><th dir="auto">{exercise.name}</th>{exercise.weights.map((weight, index) => <td key={index}>{weight ?? "—"}</td>)}<td>{exercise.latest ?? "—"}</td><td>{exercise.changeKg == null ? "—" : `${exercise.changeKg} كجم${exercise.changePercent == null ? "" : ` (${exercise.changePercent}%)`}`}</td></tr>)}</tbody></table></div> : <p>لا توجد أوزان مسجلة في حصص مكتملة.</p>}
+  return <div className="workbook-progress">
+    <div className="wb-intro"><span className="wb-eyebrow">نظرة على تقدمك</span><h3>ملخص الأسابيع الأربعة</h3><p>مقارنة بأيام خطتك الحالية، باستخدام أحدث حصة مكتملة لكل يوم وأسبوع. الحصص القديمة بدون أسبوع غير محسوبة.</p></div>
+    <div className="wb-week-grid">{data.weeks.map((week) => <article className="wb-week-card" key={week.week}><div className="wb-week-head"><div><span className="wb-card-label">تقدم الأسبوع</span><h4>الأسبوع {week.week}</h4></div><span className="wb-week-number" aria-hidden="true">{String(week.week).padStart(2, "0")}</span></div><WeekMetric label="الحضور" completed={week.completedSessions} planned={week.plannedSessions} percent={week.attendancePercent}/><WeekMetric label="الالتزام بالتمارين" completed={week.completedExercises} planned={week.plannedExercises} percent={week.adherencePercent}/></article>)}</div>
+    <section className="wb-section"><Heading eyebrow="الخطة" title="المجموعات المخططة حسب العضلة" description="عدد المجموعات المحددة في خطتك لكل أسبوع؛ المتوسط محسوب على الأسابيع الأربعة."/>{muscles.length ? <div className="wb-detail-grid">{muscles.map((muscle) => <MuscleCard key={muscle} muscle={muscle} weeks={data.weeks} target={data.muscleTargets?.[muscle]}/>)}</div> : <p className="wb-empty">لا توجد تمارين مخططة.</p>}</section>
+    <section className="wb-section"><Heading eyebrow="الحصص المكتملة" title="المجموعات المنفذة وحجم التدريب" description="حجم التدريب هو مجموع الوزن × التكرارات للحصص المحتسبة؛ المجموعات بلا وزن لا تضيف حجماً."/>{muscles.length ? <div className="wb-detail-grid">{muscles.map((muscle) => <VolumeCard key={muscle} muscle={muscle} weeks={data.weeks}/>)}</div> : <p className="wb-empty">لا توجد تمارين مخططة.</p>}</section>
+    <section className="wb-section"><Heading eyebrow="تطور الأوزان" title="أعلى وزن لكل تمرين" description="أعلى وزن مسجل بالكيلوجرام في كل أسبوع ومقارنته بالأسبوع الأول."/>{data.exerciseWeights.length ? <div className="wb-detail-grid">{data.exerciseWeights.map((exercise) => <WeightCard key={exercise.exerciseId} exercise={exercise}/>)}</div> : <p className="wb-empty">لا توجد أوزان مسجلة في حصص مكتملة.</p>}</section>
   </div>;
 }
