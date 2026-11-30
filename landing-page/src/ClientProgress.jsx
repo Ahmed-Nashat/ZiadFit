@@ -5,6 +5,7 @@ import { compareExerciseSessions } from "./exercise-comparison";
 import "./client-progress.css";
 
 const date = (value) => value ? new Intl.DateTimeFormat("ar-EG-u-nu-latn", { dateStyle: "medium", timeZone: "Africa/Cairo" }).format(new Date(value)) : "—";
+const historyDate = (value) => value ? new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Africa/Cairo" }).format(new Date(value)) : "—";
 function failure(error, setError) {
   if (isClientAuthError(error)) { clearClientSession(); window.location.replace("/login"); }
   else setError("تعذر تحميل البيانات. تأكد من الاتصال وحاول مرة أخرى.");
@@ -12,12 +13,14 @@ function failure(error, setError) {
 
 function WorkoutHistoryEntry({ workout }) {
   const [open, setOpen] = useState(false);
+  const totalSets = workout.exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0);
   return <div className="client-history-entry">
     <button type="button" className="client-history-toggle" aria-expanded={open} aria-controls={`workout-history-${workout._id}`} onClick={() => setOpen((value) => !value)}>
-      <strong dir="auto">{workout.dayName}</strong><span>{date(workout.finishedAt)}</span>
+      <span className="history-title"><span className="history-status">حصة مكتملة</span><strong dir="auto">{workout.dayName}</strong><span className="history-meta">{workout.exercises.length} تمارين <span aria-hidden="true">·</span> {totalSets} مجموعات</span></span>
+      <span className="history-header-end"><time dateTime={workout.finishedAt || undefined}>{historyDate(workout.finishedAt)}</time><span className="history-chevron" aria-hidden="true">⌄</span></span>
     </button>
     <div id={`workout-history-${workout._id}`} className={`client-history-content${open ? " is-open" : ""}`} inert={!open}>
-      <div>{workout.exercises.map((exercise, index) => <div className="client-history-exercise" key={`${exercise.exerciseName}-${index}`}><strong dir="auto">{exercise.exerciseName}</strong>{exercise.sets.map((set) => <p key={set.setNumber}>مجموعة {set.setNumber}: {set.reps} تكرار · {set.weightKg == null ? "الوزن غير مسجل" : `${set.weightKg} كجم`}</p>)}</div>)}</div>
+      <div><div className="history-exercise-grid">{workout.exercises.map((exercise, index) => <section className="client-history-exercise" key={`${exercise.exerciseName}-${index}`} aria-label={exercise.exerciseName}><div className="history-exercise-head"><span className="history-exercise-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span><strong dir="auto">{exercise.exerciseName}</strong></div><div className="history-sets"><div className="history-set-labels" aria-hidden="true"><span>المجموعة</span><span>التكرارات</span><span>الوزن</span></div>{exercise.sets.map((set) => <div className="history-set" key={set.setNumber}><span><span className="history-sr-only">المجموعة </span><bdi>{set.setNumber}</bdi></span><span><bdi>{set.reps}</bdi><span className="history-sr-only"> تكرار</span></span><span><bdi>{set.weightKg == null ? "—" : set.weightKg}</bdi> <small>{set.weightKg == null ? "غير مسجل" : "كجم"}</small></span></div>)}</div>{!exercise.sets.length && <p>لا توجد مجموعات مسجلة.</p>}</section>)}</div></div>
     </div>
   </div>;
 }
