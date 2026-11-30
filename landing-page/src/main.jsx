@@ -389,6 +389,7 @@ function App() {
           </a>}
           {siteAvailable && <a href={`https://wa.me/${data.phone}`} target="_blank" rel="noopener noreferrer">تواصل عبر واتساب ↗</a>}
           <small dir="ltr">{data.footer.copyright}</small>
+          <a className="footer-credit" href="https://ahmednashaat-steel.vercel.app/" target="_blank" rel="noopener noreferrer" dir="ltr">Created by Ahmed Nashaat ↗</a>
           <a href="#top">{data.footer.back}</a>
         </div>
       </footer>
