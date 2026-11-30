@@ -9,14 +9,19 @@ import { progressService } from "./progress.service.js";
 import { coachDashboardService } from "./coach-dashboard.service.js";
 import { coachDashboardSchema, coachDashboardClientsSchema } from "./coach-dashboard.validation.js";
 import { submitCheckInSchema, checkInListSchema, coachCheckInListSchema, coachProgressSummarySchema, exerciseProgressSchema, coachExerciseProgressSchema } from "./progress.validation.js";
+import { workbookProgressSchema, coachWorkbookProgressSchema } from "./progress.validation.js";
 
 export const progressRouter = Router();
 
-progressRouter.get("/me/workbook", authenticateProfile, roleBasedAccessMiddleware([roleEnum.client]),
-  respopnseFormatter(async (req: Request) => ({ status: 200, msg: "Four-week progress retrieved", data: await progressService.getWorkbookProgress(String(req.user!._id)) })));
+progressRouter.get("/me/cycles", authenticateProfile, roleBasedAccessMiddleware([roleEnum.client]),
+  respopnseFormatter(async (req: Request) => ({ status: 200, msg: "Cycles retrieved", data: await progressService.getCycles(String(req.user!._id)) })));
+progressRouter.get("/clients/:clientId/cycles", authenticate, roleBasedAccessMiddleware([roleEnum.coach]), validator(coachProgressSummarySchema),
+  respopnseFormatter(async (req: Request) => ({ status: 200, msg: "Cycles retrieved", data: await progressService.getCycles(req.validate.params.clientId, true) })));
+progressRouter.get("/me/workbook", authenticateProfile, roleBasedAccessMiddleware([roleEnum.client]), validator(workbookProgressSchema),
+  respopnseFormatter(async (req: Request) => ({ status: 200, msg: "Four-week progress retrieved", data: await progressService.getWorkbookProgress(String(req.user!._id), req.validate.query.cycle) })));
 
-progressRouter.get("/clients/:clientId/workbook", authenticate, roleBasedAccessMiddleware([roleEnum.coach]), validator(coachProgressSummarySchema),
-  respopnseFormatter(async (req: Request) => ({ status: 200, msg: "Four-week progress retrieved", data: await progressService.getClientWorkbookProgress(req.validate.params.clientId) })));
+progressRouter.get("/clients/:clientId/workbook", authenticate, roleBasedAccessMiddleware([roleEnum.coach]), validator(coachWorkbookProgressSchema),
+  respopnseFormatter(async (req: Request) => ({ status: 200, msg: "Four-week progress retrieved", data: await progressService.getClientWorkbookProgress(req.validate.params.clientId, req.validate.query.cycle) })));
 
 progressRouter.get("/coach/dashboard", authenticate, roleBasedAccessMiddleware([roleEnum.coach]), validator(coachDashboardSchema),
   respopnseFormatter(async (req: Request) => ({ status: 200, msg: "Coach dashboard retrieved", data: await coachDashboardService.getOverview(req.validate.query) })));

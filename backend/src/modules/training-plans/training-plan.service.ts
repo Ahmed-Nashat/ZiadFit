@@ -10,6 +10,7 @@ import {
 import { userRepo } from "../../common/repo/user.repo.js";
 import { exerciseRepo } from "../../common/repo/exercise.repo.js";
 import { trainingPlanRepo } from "../../common/repo/training-plan.repo.js";
+import { workoutModel } from "../../database/models/workout.model.js";
 import type { ITrainingPlan } from "../../common/interface/training-plan.interface.js";
 
 interface TrainingPlanData {
@@ -35,6 +36,30 @@ interface TrainingPlanData {
 }
 
 class TrainingPlanService {
+  async startCycle(clientId: string) {
+    const clientObjectId = new Types.ObjectId(clientId);
+    const client = await userRepo.findOne({ filter: { _id: clientObjectId, role: roleEnum.client } });
+    if (!client) throw new NotFoundException("Client not found");
+    if (client.accountStatus === accountStatusEnum.suspended) throw new ForbiddenException("Cannot change the plan of a suspended client");
+    const plan = await trainingPlanRepo.findOne({ filter: { clientId: clientObjectId } }) as HydratedDocument<ITrainingPlan> | null;
+    if (!plan) throw new NotFoundException("Training plan not found");
+    if (await workoutModel.exists({ clientId: clientObjectId, status: "inProgress" }))
+      throw new ConflictException("Finish the active workout before starting a new cycle");
+    const now = new Date();
+    const snapshot = plan.toObject();
+    const archive = {
+      cycleId: plan.cycleId ?? new Types.ObjectId(), legacy: !plan.cycleId,
+      startedAt: plan.cycleStartedAt ?? plan.createdAt, endedAt: now,
+      title: plan.title, weekGoals: snapshot.weekGoals, muscleTargets: snapshot.muscleTargets, days: snapshot.days,
+    };
+    const updated = await trainingPlanRepo.findOneAndUpdate({
+      filter: { _id: plan._id, __v: plan.__v ?? { $exists: false } },
+      update: { $push: { archivedCycles: archive }, $set: { cycleId: new Types.ObjectId(), cycleStartedAt: now }, $inc: { __v: 1 } },
+      options: { new: true },
+    });
+    if (!updated) throw new ConflictException("The plan changed. Refresh and try again");
+    return (await this.formatPlans([updated]))[0];
+  }
   private async formatPlans(plans: HydratedDocument<ITrainingPlan>[]) {
     if (!plans.length) return [];
     const users = await userRepo.findMany({
@@ -71,7 +96,7 @@ class TrainingPlanService {
       exercises.map((exercise) => [String(exercise._id), exercise]),
     );
     return plans.map((plan) => {
-      const { clientId, createdBy, ...details } = plan.toObject();
+      const { clientId, createdBy, archivedCycles: _archivedCycles, ...details } = plan.toObject();
       return {
         ...details,
         days: details.days.map((day) => ({

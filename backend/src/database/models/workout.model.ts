@@ -23,6 +23,7 @@ const workoutExerciseSchema = new mongoose.Schema({
 const workoutSchema = new mongoose.Schema<IWorkout>({
   clientId: { type: mongoose.Schema.Types.ObjectId, ref: "user", required: true },
   planId: { type: mongoose.Schema.Types.ObjectId, ref: "trainingPlan", required: true },
+  cycleId: { type: mongoose.Schema.Types.ObjectId },
   dayName: { type: String, required: true, trim: true },
   weekNumber: { type: Number, min: 1, max: 4 },
   status: { type: String, enum: ["inProgress", "completed"], default: "inProgress", required: true },

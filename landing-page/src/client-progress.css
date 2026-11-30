@@ -37,6 +37,7 @@
 .workbook-progress{margin:36px 0 12px;color:#f3f6fb;min-width:0}
 .wb-intro{max-width:760px;margin-bottom:22px}.wb-eyebrow,.wb-card-label{display:block;color:#8da8ca;font-size:11px;font-weight:800;letter-spacing:.03em}
 .wb-intro h3,.wb-section-heading h4{margin:7px 0 8px;font-size:22px;line-height:1.35}.wb-intro p,.wb-section-heading p{margin:0;color:#9aacc1;font-size:13px;line-height:1.9}
+.wb-cycle-select{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:18px;color:#bacbe0;font-weight:700}.wb-cycle-select select{max-width:100%;padding:10px 14px;border:1px solid #40516a;border-radius:8px;background:#151e2d;color:#f4f7ff;font:inherit}.wb-cycle-select select:focus-visible{outline:2px solid #eaff55;outline-offset:3px}
 .wb-week-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .wb-week-card,.wb-detail-card{min-width:0;background:#101a29;border:1px solid #293a4d;border-radius:12px;padding:18px}
 .wb-week-head,.wb-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.wb-week-head h4{margin:5px 0 0;font-size:16px}.wb-week-number{color:#ddec67;background:#27322e;border:1px solid #414d38;border-radius:8px;padding:6px 8px;font-size:12px;font-weight:800}
