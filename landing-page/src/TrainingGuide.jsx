@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useId, useState } from "react";
 import "./training-guide.css";
 
 const guide = {
@@ -99,13 +99,19 @@ const guide = {
   "tagline": "•  SCIENCE BASED COACHING  •"
 };
 
+function GuideQuestion({ question, answer }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return <div className="guide-faq-item"><button className="guide-faq-toggle" type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((value) => !value)}><span>{question}</span><span className={`guide-faq-chevron${open ? " is-open" : ""}`} aria-hidden="true">⌄</span></button><div id={id} className={`guide-faq-answer${open ? " is-open" : ""}`} inert={!open}><div><p>{answer}</p></div></div></div>;
+}
+
 export default function TrainingGuide() {
   return <section className="client-account-card training-guide" dir="rtl">
     <span className="client-account-kicker">دليل التدريب</span><h2>إرشادات التمرين</h2>
     <section className="guide-section"><span className="guide-label">TRAINING BASICS</span><h3>RIR</h3><p>{guide.intro}</p><div className="guide-rir">{guide.rir.map((item) => <p key={item}>{item.replace(/^•\s*/, "")}</p>)}</div></section>
     <section className="guide-section"><h3>حاجات متعملهاش جوه مجموعتك!</h3><div className="guide-tips">{guide.warnings.map((item) => <p key={item}>{item}</p>)}</div></section>
     <section className="guide-section"><h3>اختصارات</h3><div className="guide-abbreviations">{guide.abbreviations.map(([meaning, abbreviation]) => <div key={abbreviation}><strong dir="ltr">{abbreviation}</strong><span>{meaning}</span></div>)}</div></section>
-    <section className="guide-section"><span className="guide-label">FAQ</span><h3>أسئلة شائعة</h3><div className="guide-faq">{guide.faq.map(([question, answer]) => <details key={question}><summary>{question}</summary><p style={{ whiteSpace: "pre-line" }}>{answer}</p></details>)}</div></section>
+    <section className="guide-section"><span className="guide-label">FAQ</span><h3>أسئلة شائعة</h3><div className="guide-faq">{guide.faq.map(([question, answer]) => <GuideQuestion key={question} question={question} answer={answer}/>)}</div></section>
     <footer className="guide-credit" dir="ltr"><strong>{guide.credit}</strong><span>{guide.tagline}</span></footer>
   </section>;
 }

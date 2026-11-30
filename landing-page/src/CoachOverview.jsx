@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import Dropdown from "./Dropdown";
 import { clearCoachSession, coachRequest, isAuthenticationError } from "./coach-session";
 
 const number = (value) => value == null ? "—" : new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(value);
@@ -7,15 +8,7 @@ const date = (value) => { const parsed = new Date(value); return Number.isNaN(pa
 const periods = [{ value: 7, label: "آخر 7 أيام" }, { value: 30, label: "آخر 30 يوم" }, { value: 90, label: "آخر 90 يوم" }];
 
 function PeriodPicker({ value, onChange }) {
-  const menu = useRef(null);
-  useEffect(() => {
-    const dismiss = (event) => { if (menu.current && !menu.current.contains(event.target)) menu.current.open = false; };
-    const escape = (event) => { if (event.key === "Escape" && menu.current?.open) { menu.current.open = false; menu.current.querySelector("summary")?.focus(); } };
-    document.addEventListener("pointerdown", dismiss);
-    document.addEventListener("keydown", escape);
-    return () => { document.removeEventListener("pointerdown", dismiss); document.removeEventListener("keydown", escape); };
-  }, []);
-  return <div className="overview-period"><span>الفترة</span><details className="period-picker" ref={menu}><summary aria-label={`الفترة: ${periods.find((period) => period.value === value)?.label}`}><span>{periods.find((period) => period.value === value)?.label}</span><span className="period-chevron" aria-hidden="true"/></summary><div className="period-menu" aria-label="اختيار الفترة">{periods.map((period) => <button key={period.value} type="button" className={value === period.value ? "selected" : ""} aria-pressed={value === period.value} onClick={() => { onChange(period.value); menu.current.open = false; menu.current.querySelector("summary")?.focus(); }}>{period.label}</button>)}</div></details></div>;
+  return <Dropdown label="الفترة" value={value} onChange={onChange} options={periods}/>;
 }
 
 function TrendPanel({ title, description, values, total, emptyMessage = "لا توجد بيانات كافية للمقارنة خلال الفترة المختارة." }) {

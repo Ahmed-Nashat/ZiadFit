@@ -1,7 +1,13 @@
 import React, { useEffect, useState } from "react";
+import Dropdown from "./Dropdown";
 
 const number = (value) => Math.round(value * 100) / 100;
 const pct = (value) => value == null ? "—" : `${value}%`;
+
+const cycleLabel = (item) => `${item.current ? "الدورة الحالية" : "دورة سابقة"} — ${item.startedAt ? new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo" }).format(new Date(item.startedAt)) : ""}${item.endedAt ? ` – ${new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo" }).format(new Date(item.endedAt))}` : ""}`;
+function CycleSelector({ cycles, value, onChange }) {
+  return <Dropdown className="cycle-dropdown" label="الدورة التدريبية" value={value} onChange={onChange} options={cycles.map((item) => ({ value: item.id, label: cycleLabel(item) }))}/>;
+}
 
 function Heading({ eyebrow, title, description }) {
   return <div className="wb-section-heading"><div><span className="wb-eyebrow">{eyebrow}</span><h4>{title}</h4>{description && <p>{description}</p>}</div></div>;
@@ -45,7 +51,7 @@ export default function WorkbookProgress({ load, path, revision = 0 }) {
   if (!data) return <p role="status">جاري تحميل ملخص الأسابيع...</p>;
   const muscles = [...new Set(data.weeks.flatMap((week) => Object.keys(week.muscles)))];
   return <div className="workbook-progress">
-    <div className="wb-intro"><span className="wb-eyebrow">نظرة على تقدمك</span><h3>ملخص الأسابيع الأربعة</h3><p>نتائج الدورة المختارة، باستخدام أحدث حصة مكتملة لكل يوم وأسبوع. الحصص القديمة بدون أسبوع غير محسوبة.</p>{cycles.length > 0 && <label className="wb-cycle-select">الدورة التدريبية <select value={cycle} onChange={(event) => setCycle(event.target.value)}>{cycles.map((item) => <option value={item.id} key={item.id}>{item.current ? "الدورة الحالية" : "دورة سابقة"} — {item.startedAt ? new Date(item.startedAt).toLocaleDateString("ar-EG") : ""}{item.endedAt ? ` – ${new Date(item.endedAt).toLocaleDateString("ar-EG")}` : ""}</option>)}</select></label>}</div>
+    <div className="wb-intro"><span className="wb-eyebrow">نظرة على تقدمك</span><h3>ملخص الأسابيع الأربعة</h3><p>نتائج الدورة المختارة، باستخدام أحدث حصة مكتملة لكل يوم وأسبوع. الحصص القديمة بدون أسبوع غير محسوبة.</p>{cycles.length > 0 && <CycleSelector cycles={cycles} value={cycle} onChange={setCycle}/>}</div>
     <div className="wb-week-grid">{data.weeks.map((week) => <article className="wb-week-card" key={week.week}><div className="wb-week-head"><div><span className="wb-card-label">تقدم الأسبوع</span><h4>الأسبوع {week.week}</h4></div><span className="wb-week-number" aria-hidden="true">{String(week.week).padStart(2, "0")}</span></div><WeekMetric label="الحضور" completed={week.completedSessions} planned={week.plannedSessions} percent={week.attendancePercent}/><WeekMetric label="الالتزام بالتمارين" completed={week.completedExercises} planned={week.plannedExercises} percent={week.adherencePercent}/></article>)}</div>
     <section className="wb-section"><Heading eyebrow="الخطة" title="المجموعات المخططة حسب العضلة" description="عدد المجموعات المحددة في خطتك لكل أسبوع؛ المتوسط محسوب على الأسابيع الأربعة."/>{muscles.length ? <div className="wb-detail-grid">{muscles.map((muscle) => <MuscleCard key={muscle} muscle={muscle} weeks={data.weeks} target={data.muscleTargets?.[muscle]}/>)}</div> : <p className="wb-empty">لا توجد تمارين مخططة.</p>}</section>
     <section className="wb-section"><Heading eyebrow="الحصص المكتملة" title="المجموعات المنفذة وحجم التدريب" description="حجم التدريب هو مجموع الوزن × التكرارات للحصص المحتسبة؛ المجموعات بلا وزن لا تضيف حجماً."/>{muscles.length ? <div className="wb-detail-grid">{muscles.map((muscle) => <VolumeCard key={muscle} muscle={muscle} weeks={data.weeks}/>)}</div> : <p className="wb-empty">لا توجد تمارين مخططة.</p>}</section>
