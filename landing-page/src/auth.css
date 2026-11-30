@@ -337,21 +337,6 @@
     right: 18px
   }
 }
-.auth-date { position: relative; }
-.auth-date-trigger { width: 100%; min-height: 50px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; color: #f4f7fb; background: #0a101a; border: 1px solid #344258; cursor: pointer; font: inherit; }
-.auth-date-trigger:hover, .auth-date-trigger:focus-visible { border-color: #e8ff2f; outline: none; }
-.auth-calendar { position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; width: min(320px, calc(100vw - 48px)); padding: 16px; background: #101824; border: 1px solid #344258; box-shadow: 0 16px 32px #0009; }
-.calendar-head { display: grid; grid-template-columns: 40px minmax(0, 1fr) 76px 40px; align-items: center; gap: 8px; margin-bottom: 14px; }
-.calendar-head strong { display: flex; align-items: center; justify-content: center; height: 40px; color: #f4f7fb; text-align: center; }
-.calendar-head button { width: 40px; height: 40px; padding: 0; color: #e8ff2f; background: #192333; border: 1px solid #344258; cursor: pointer; font-size: 22px; line-height: 1; }
-.calendar-head button:disabled { color: #586271; cursor: default; }
-.auth-field .calendar-head input { width: 100%; min-width: 0; height: 40px; min-height: 0; padding: 5px; color: #f4f7fb; background: #0a101a; border: 1px solid #344258; text-align: center; }
-.calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; }
-.calendar-weekday { padding: 6px 0; color: #8da1b8; font-size: 12px; }
-.calendar-grid button { aspect-ratio: 1; padding: 0; color: #f4f7fb; background: transparent; border: 1px solid transparent; cursor: pointer; font: inherit; }
-.calendar-grid button:hover:not(:disabled), .calendar-grid button:focus-visible { border-color: #e8ff2f; outline: none; }
-.calendar-grid button.selected { color: #080b12; background: #e8ff2f; font-weight: 700; }
-.calendar-grid button:disabled { color: #4e5a69; cursor: default; }
 .auth-gender { min-width: 0; margin: 0; padding: 0; border: 0; }
 .auth-gender legend { padding: 0; margin-bottom: 8px; }
 .gender-options { display: flex; gap: 8px; }

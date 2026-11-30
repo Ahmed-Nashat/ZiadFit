@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
+import DatePicker from "./DatePicker";
 import "./auth.css";
 
 const apiBase = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://localhost:3000" : "/api");
@@ -21,36 +22,6 @@ function Field({ label, name, type = "text", value, onChange, ...props }) {
   const [visible, setVisible] = useState(false);
   if (type !== "password") return <label className="auth-field"><span>{label}</span><input name={name} type={type} value={value} onChange={onChange} {...props} /></label>;
   return <div className="auth-field"><label htmlFor={`auth-${name}`}>{label}</label><div className="auth-password"><input id={`auth-${name}`} name={name} type={visible ? "text" : "password"} value={value} onChange={onChange} {...props}/><button type="button" onClick={() => setVisible(!visible)} aria-label={visible ? `إخفاء ${label}` : `إظهار ${label}`} aria-pressed={visible}>{visible ? "إخفاء" : "إظهار"}</button></div></div>;
-}
-
-function DatePicker({ value, onChange }) {
-  const today = new Date();
-  const selected = value ? new Date(`${value}T00:00:00`) : null;
-  const [open, setOpen] = useState(false);
-  const [year, setYear] = useState(selected?.getFullYear() ?? today.getFullYear() - 20);
-  const [yearText, setYearText] = useState(String(selected?.getFullYear() ?? today.getFullYear() - 20));
-  const [month, setMonth] = useState(selected?.getMonth() ?? today.getMonth());
-  const wrapper = useRef(null);
-  useEffect(() => {
-    if (!open) return;
-    const dismiss = (event) => { if (!wrapper.current?.contains(event.target)) setOpen(false); };
-    const escape = (event) => { if (event.key === "Escape") setOpen(false); };
-    document.addEventListener("pointerdown", dismiss); document.addEventListener("keydown", escape);
-    return () => { document.removeEventListener("pointerdown", dismiss); document.removeEventListener("keydown", escape); };
-  }, [open]);
-  const firstDay = new Date(year, month, 1).getDay();
-  const total = new Date(year, month + 1, 0).getDate();
-  const move = (amount) => { const next = new Date(year, month + amount, 1); setYear(next.getFullYear()); setYearText(String(next.getFullYear())); setMonth(next.getMonth()); };
-  const commitYear = () => { const next = Math.max(1900, Math.min(today.getFullYear(), Number(yearText) || year)); setYear(next); setYearText(String(next)); };
-  const choose = (day) => { const date = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`; onChange({ target: { name: "DOB", value: date } }); setOpen(false); };
-  const label = new Intl.DateTimeFormat("ar-EG", { month: "long" }).format(new Date(year, month, 1));
-  return <div className="auth-field auth-date" ref={wrapper}><span id="dob-label">تاريخ الميلاد</span>
-    <button type="button" className="auth-date-trigger" aria-labelledby="dob-label dob-value" aria-expanded={open} onClick={() => setOpen(!open)}><span id="dob-value" dir="ltr">{value || "YYYY-MM-DD"}</span><span aria-hidden="true">▦</span></button>
-    {open && <div className="auth-calendar" role="group" aria-label="اختيار تاريخ الميلاد">
-      <div className="calendar-head"><button type="button" aria-label="الشهر السابق" onClick={() => move(-1)}>‹</button><strong>{label}</strong><input type="number" aria-label="السنة" min="1900" max={today.getFullYear()} value={yearText} onChange={(event) => setYearText(event.target.value)} onBlur={commitYear} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } }}/><button type="button" aria-label="الشهر التالي" onClick={() => move(1)} disabled={year === today.getFullYear() && month >= today.getMonth()}>›</button></div>
-      <div className="calendar-grid" dir="ltr">{["Su","Mo","Tu","We","Th","Fr","Sa"].map((day) => <span className="calendar-weekday" key={day}>{day}</span>)}{Array.from({length:firstDay}, (_, index) => <span key={`blank-${index}`}/>)}{Array.from({length:total}, (_, index) => { const day = index + 1; const date = new Date(year, month, day); const isSelected = value === `${year}-${String(month + 1).padStart(2,"0")}-${String(day).padStart(2,"0")}`; return <button type="button" key={day} className={isSelected ? "selected" : ""} aria-label={`${day} ${label} ${year}`} aria-pressed={isSelected} disabled={date > today} onClick={() => choose(day)}>{day}</button>; })}</div>
-    </div>}
-  </div>;
 }
 
 export default function AuthPage() {
@@ -118,7 +89,7 @@ export default function AuthPage() {
           <form className="auth-form" onSubmit={submit}>
             {mode === "register" && <div className="auth-grid"><Field label="الاسم الأول" name="firstName" value={form.firstName} onChange={change} required minLength={3} maxLength={20} autoComplete="given-name"/><Field label="اسم العائلة" name="lastName" value={form.lastName} onChange={change} required minLength={3} maxLength={20} autoComplete="family-name"/></div>}
             {["login", "register", "forgot", "verify", "reset"].includes(mode) && <Field label="البريد الإلكتروني" name="email" type="email" value={form.email} onChange={change} required dir="ltr" placeholder="name@example.com" autoComplete="email"/>}
-            {mode === "register" && <><Field label="رقم الهاتف" name="phoneNumber" type="tel" value={form.phoneNumber} onChange={change} required dir="ltr" placeholder="+201012345678" pattern="\+201[0125][0-9]{8}" title="اكتب رقم مصري بصيغة +201012345678"/>{!existingClient && <div className="auth-grid"><DatePicker value={form.DOB} onChange={change}/><fieldset className="auth-field auth-gender"><legend>النوع</legend><div className="gender-options">{[["0","ذكر"],["1","أنثى"]].map(([value,label]) => <label key={value}><input type="radio" name="gender" value={value} checked={form.gender === value} onChange={change}/><span>{label}</span></label>)}</div></fieldset></div>}</>}
+            {mode === "register" && <><Field label="رقم الهاتف" name="phoneNumber" type="tel" value={form.phoneNumber} onChange={change} required dir="ltr" placeholder="+201012345678" pattern="\+201[0125][0-9]{8}" title="اكتب رقم مصري بصيغة +201012345678"/>{!existingClient && <div className="auth-grid"><DatePicker label="تاريخ الميلاد" value={form.DOB} onChange={(value) => setForm((current) => ({ ...current, DOB: value }))} maxDate={new Date().toLocaleDateString("en-CA")} defaultYearOffset={-20}/><fieldset className="auth-field auth-gender"><legend>النوع</legend><div className="gender-options">{[["0","ذكر"],["1","أنثى"]].map(([value,label]) => <label key={value}><input type="radio" name="gender" value={value} checked={form.gender === value} onChange={change}/><span>{label}</span></label>)}</div></fieldset></div>}</>}
             {["login", "register", "forgot"].includes(mode) && <Field label={mode === "forgot" ? "كلمة المرور الجديدة" : "كلمة المرور"} name="password" type="password" value={form.password} onChange={change} required minLength={8} maxLength={mode === "login" ? 72 : 20} dir="ltr" autoComplete={mode === "login" ? "current-password" : "new-password"}/>}
             {((mode === "register" && !existingClient) || mode === "forgot") && <Field label="تأكيد كلمة المرور" name="cPassword" type="password" value={form.cPassword} onChange={change} required minLength={8} maxLength={20} dir="ltr" autoComplete="new-password"/>}
             {mode === "register" && !existingClient && <label className="auth-field payment-upload"><span>صورة إثبات التحويل</span><input type="file" accept="image/jpeg,image/png" required onChange={(event) => setPaymentProof(event.target.files?.[0] || null)}/><small>ارفع صورة واضحة للتحويل بصيغة JPG أو PNG، بحد أقصى 2 ميجابايت.</small></label>}
