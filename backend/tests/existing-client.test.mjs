@@ -37,12 +37,14 @@ test("workbook preview retains ranges and requires manual reps for failure exerc
   const workbook = new ExcelJS.Workbook(); const sheet = workbook.addWorksheet("Week 1");
   sheet.getCell("B5").value = "Day 1";
   sheet.getCell("B6").value = "Squat"; sheet.getCell("C6").value = 3; sheet.getCell("E6").value = "8-10"; sheet.getCell("D6").value = "2-0";
+  sheet.getCell("G6").value = "85LB"; sheet.getCell("H6").value = 8; sheet.getCell("I6").value = 45;
   sheet.getCell("B7").value = "Plank"; sheet.getCell("C7").value = 2; sheet.getCell("E7").value = "FAILURE";
   sheet.getCell("B8").value = "WEEKLY TRAINING VOLUME"; sheet.getCell("B9").value = "Chest"; sheet.getCell("C9").value = 4;
   const bytes = Buffer.from(await workbook.xlsx.writeBuffer()); const preview = await previewWorkbook(bytes.toString("base64"));
   assert.equal(preview.days.length, 1); assert.equal(preview.days[0].exercises.length, 2);
   assert.equal(preview.days[0].exercises[0].repsGuidance, "8-10"); assert.equal(preview.days[0].exercises[0].reps, 8);
   assert.equal(preview.days[0].exercises[1].reps, null); assert.ok(preview.warnings.length);
+  assert.deepEqual(preview.days[0].exercises[0].historySets, [{ setNumber: 1, reps: 8, weightKg: 38.56, weightText: "85LB" }, { setNumber: 2, weightKg: 45 }]);
   await assert.rejects(previewWorkbook(Buffer.from("not an excel file").toString("base64")), { status: 400 });
 });
 import { existingClientsRouter } from "../dist/src/modules/existing-clients/existing-clients.controller.js";

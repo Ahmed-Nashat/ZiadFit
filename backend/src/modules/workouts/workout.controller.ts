@@ -10,6 +10,11 @@ import { coachWorkoutHistorySchema, finishWorkoutSchema, logWorkoutSetSchema, pr
 
 export const workoutRouter = Router();
 
+workoutRouter.get("/imported-history", authenticateProfile, roleBasedAccessMiddleware([roleEnum.client]),
+  respopnseFormatter(async (req: Request) => ({ status: 200, msg: "Imported workout history retrieved", data: await workoutService.getImportedHistory(String(req.user!._id)) })));
+workoutRouter.get("/clients/:clientId/imported-history", authenticate, roleBasedAccessMiddleware([roleEnum.coach]), validator(coachWorkoutHistorySchema),
+  respopnseFormatter(async (req: Request) => ({ status: 200, msg: "Imported workout history retrieved", data: await workoutService.getClientImportedHistory(req.validate.params.clientId) })));
+
 workoutRouter.get("/previous-performance", authenticate, roleBasedAccessMiddleware([roleEnum.client]), validator(previousPerformanceSchema),
   respopnseFormatter(async (req: Request) => ({
     status: 200,
