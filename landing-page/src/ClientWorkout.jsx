@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { clearClientSession, clientRequest, isClientAuthError } from "./client-session";
 import "./client-workout.css";
+import { workoutSetRows } from "./workout-set-rows";
 
 function handleAuth(error) { if (!isClientAuthError(error)) return false; clearClientSession(); window.location.replace("/login"); return true; }
 const message = (error) => error instanceof TypeError ? "تعذر الاتصال بالخادم. حاول مرة أخرى." : error.message || "تعذر إكمال الطلب.";
@@ -9,10 +10,21 @@ export function WorkoutExercise({ exercise, onSaved, busy, setBusy, setError }) 
   const [reps, setReps] = useState("");
   const [weight, setWeight] = useState("");
   const [previous, setPrevious] = useState(undefined);
-  const [previousLoading, setPreviousLoading] = useState(false);
+  const [previousError, setPreviousError] = useState(false);
+  const [previousAttempt, setPreviousAttempt] = useState(0);
   const [confirmExtra, setConfirmExtra] = useState(null);
   const missingWeight = exercise.sets.find((set) => set.setNumber <= exercise.targetSets && (set.weightKg == null || !Number.isFinite(set.weightKg) || set.weightKg < 0));
   const next = missingWeight?.setNumber ?? Array.from({ length: exercise.targetSets }, (_, index) => index + 1).find((number) => !exercise.sets.some((set) => set.setNumber === number));
+
+  useEffect(() => {
+    let active = true;
+    setPrevious(undefined); setPreviousError(false);
+    const query = new URLSearchParams({ exerciseName: exercise.exerciseName });
+    clientRequest(`/workouts/previous-performance?${query}`)
+      .then((data) => { if (active) setPrevious(data.previous); })
+      .catch((error) => { if (active && !handleAuth(error)) setPreviousError(true); });
+    return () => { active = false; };
+  }, [exercise.exerciseName, previousAttempt]);
 
   async function submit(event) {
     event.preventDefault(); setError("");
@@ -33,17 +45,12 @@ export function WorkoutExercise({ exercise, onSaved, busy, setBusy, setError }) 
     finally { setBusy(false); }
   }
 
-  async function loadPrevious() {
-    setPreviousLoading(true); setError("");
-    try { const query = new URLSearchParams({ exerciseName: exercise.exerciseName }); const data = await clientRequest(`/workouts/previous-performance?${query}`); setPrevious(data.previous); }
-    catch (error) { if (!handleAuth(error)) setError(message(error)); }
-    finally { setPreviousLoading(false); }
-  }
-
-  return <section className="workout-exercise"><div className="workout-exercise-heading"><div><h3 dir="auto">{exercise.exerciseName}</h3><p>المطلوب: {exercise.targetSets} مجموعات × {exercise.repsGuidance || exercise.targetReps} تكرار</p></div><button type="button" className="client-account-refresh" onClick={loadPrevious} disabled={previousLoading}>{previousLoading ? "جاري التحميل..." : "أداؤك السابق"}</button></div>
+  return <section className="workout-exercise"><div className="workout-exercise-heading"><div><h3 dir="auto">{exercise.exerciseName}</h3><p>المطلوب: {exercise.targetSets} مجموعات × {exercise.repsGuidance || exercise.targetReps} تكرار</p></div></div>
     {exercise.rir && <p className="workout-note">RIR: {exercise.rir}</p>}{exercise.warmupSets && <p className="workout-note">التسخين: {exercise.warmupSets}</p>}{exercise.restGuidance && <p className="workout-note">الراحة: {exercise.restGuidance}</p>}{exercise.notes && <p className="workout-note" dir="auto">{exercise.notes}</p>}
-    {previous !== undefined && <div className="workout-previous">{previous ? <>آخر مجموعات مسجلة: {previous.sets.map((set) => `${set.reps} تكرار${set.weightKg != null ? ` / ${set.weightKg} كجم` : ""}`).join("، ")}</> : "لا توجد مجموعات سابقة لهذا التمرين."}</div>}
-    {exercise.sets.length > 0 && <div className="workout-sets">{exercise.sets.map((set) => <div key={set.setNumber}><span>مجموعة {set.setNumber}{set.setNumber > exercise.targetSets ? " (إضافية)" : ""}</span><strong>{set.reps} تكرار{set.weightKg != null ? ` · ${set.weightKg} كجم` : " · أضف الوزن"}</strong>{set.setNumber > exercise.targetSets && (confirmExtra === set.setNumber ? <span><button type="button" className="workout-button secondary" disabled={busy} onClick={() => removeExtra(set.setNumber)}>تأكيد الحذف</button> <button type="button" className="workout-button secondary" disabled={busy} onClick={() => setConfirmExtra(null)}>إلغاء</button></span> : <button type="button" className="workout-button secondary" disabled={busy} onClick={() => setConfirmExtra(set.setNumber)}>حذف الإضافية</button>)}</div>)}</div>}
+    {previousError ? <p className="workout-previous" role="alert">تعذر تحميل الأداء السابق. <button type="button" className="client-account-refresh" onClick={() => setPreviousAttempt((attempt) => attempt + 1)}>حاول مرة أخرى</button></p> : previous === undefined ? <p className="workout-previous" role="status">جاري تحميل الأداء السابق...</p> : <p className="workout-previous">{previous ? "الأداء السابق من آخر حصة مكتملة لهذا التمرين." : "لا توجد حصة سابقة مكتملة لهذا التمرين."}</p>}
+    <div className="workout-sets">{workoutSetRows(exercise.targetSets, exercise.sets, previous?.sets).map(({ number, current: set, previous: prior }) => {
+      return <div key={number}><span>مجموعة {number}{number > exercise.targetSets ? " (إضافية)" : ""}</span><span className="workout-set-values">{previous !== undefined && !previousError && <small>السابق: {prior ? `${prior.reps} تكرار · ${prior.weightKg != null ? `${prior.weightKg} كجم` : "الوزن غير مسجل"}` : "لا يوجد سجل"}</small>}<strong>الحالي: {set ? `${set.reps} تكرار · ${set.weightKg != null ? `${set.weightKg} كجم` : "أضف الوزن"}` : "لم تسجل بعد"}</strong></span>{set && number > exercise.targetSets && (confirmExtra === number ? <span><button type="button" className="workout-button secondary" disabled={busy} onClick={() => removeExtra(number)}>تأكيد الحذف</button> <button type="button" className="workout-button secondary" disabled={busy} onClick={() => setConfirmExtra(null)}>إلغاء</button></span> : <button type="button" className="workout-button secondary" disabled={busy} onClick={() => setConfirmExtra(number)}>حذف الإضافية</button>)}</div>;
+    })}</div>
     {next != null ? <form className="workout-set-form" onSubmit={submit}><label><span>تكرارات المجموعة {next}</span><input type="number" dir="ltr" min="1" max="1000" step="1" value={missingWeight ? missingWeight.reps : reps} onChange={(event) => setReps(event.target.value)} required readOnly={!!missingWeight} disabled={busy}/></label><label><span>الوزن بالكيلوجرام (اكتب 0 إذا بدون وزن)</span><input type="number" dir="ltr" min="0" max="2000" step="any" value={weight} onChange={(event) => setWeight(event.target.value)} required disabled={busy}/></label><button type="submit" className="workout-button" disabled={busy}>{busy ? "جاري الحفظ..." : missingWeight ? "حفظ الوزن" : "حفظ المجموعة +"}</button></form> : <p className="workout-note">تم تسجيل المجموعات المطلوبة لهذا التمرين.</p>}
   </section>;
 }
