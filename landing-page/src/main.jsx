@@ -322,6 +322,7 @@ function App() {
                   </button>
                 ))}
               </div>
+              {siteAvailable && plan?.offerPrice != null && <div className="limited-offer-label">عرض لفترة محدودة</div>}
               <div className="price">
                 {siteAvailable && plan?.price != null ? (
                   <>

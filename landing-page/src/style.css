@@ -89,3 +89,5 @@ body{background:radial-gradient(ellipse at 85% 20%,rgba(61,94,173,.09),transpare
 .payment-number-box button{padding:9px 18px;border:0;background:#405de5;color:white;font-weight:800}
 .payment-number-box button:hover{background:#5973f0}
 .payment-number small{color:#9aa6b8;font-weight:400;line-height:1.7}
+
+.limited-offer-label{display:inline-block;margin-top:20px;color:var(--yellow);font-size:14px;font-weight:900}
