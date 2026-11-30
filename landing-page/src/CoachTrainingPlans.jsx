@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import Dropdown from "./Dropdown";
 import { clearCoachSession, coachRequest, isAuthenticationError } from "./coach-session";
 import "./coach-requests.css";
 import "./coach-clients.css";
@@ -82,7 +83,7 @@ function PlanEditor({ client, plan, onSaved, onCancel }) {
   }
   return <div className="plan-editor"><div className="plan-editor-heading"><div><span className="overview-eyebrow">الخطة التدريبية</span><h2>{client.firstName} {client.lastName}</h2></div><a className="request-secondary" href={`/admin/clients?client=${encodeURIComponent(client._id)}`} onClick={returnToClient}>العودة لملف العميل</a></div>
     {error && <div className="coach-error" role="alert">{error}</div>}{message && <div className="request-success" role="status">{message}</div>}
-    <label className="plan-week-select">الأسبوع <select value={week} onChange={(event) => { setWeek(Number(event.target.value)); newDay(); }}>{[1, 2, 3, 4].map((n) => <option key={n} value={n}>الأسبوع {n}</option>)}</select></label>
+    <Dropdown className="week-dropdown" label="الأسبوع" value={week} onChange={(value) => { setWeek(value); newDay(); }} options={[1, 2, 3, 4].map((n) => ({ value: n, label: `الأسبوع ${n}` }))}/>
     {client.accountStatus === 1 && <><p className="plan-warning">الحساب موقوف. لا يمكن تغيير الخطة حتى يعود الحساب نشطاً.</p><div className="plan-readonly"><h3>{plan?.title || "الخطة التدريبية"}</h3>{weekDays.length ? weekDays.map((day) => <div key={day.name}><strong dir="auto">{day.name}</strong>{day.exercises.map((item, index) => <p key={index} dir="auto">{item.exerciseName || "تمرين غير متاح"} — {item.sets} × {item.reps}</p>)}</div>) : <p>لا توجد أيام في الخطة بعد.</p>}</div></>}
     <fieldset className="plan-controls" disabled={client.accountStatus === 1}>
     {plan && <div className="plan-confirm"><h3>الدورة التدريبية</h3><p>ابدأ دورة جديدة عندما تنتهي الأسابيع الأربعة. ستبقى الخطة الحالية قابلة للتعديل وتُحفظ نتائج الدورة السابقة.</p>{confirm?.action === "cycle" ? <><p>تأكيد بدء دورة جديدة ونسخ الخطة الحالية؟ احفظ أي تغييرات على اليوم أولاً.</p><button className="button" type="button" disabled={busy} onClick={startCycle}>تأكيد بدء الدورة</button><button className="request-secondary" type="button" disabled={busy} onClick={() => setConfirm(null)}>إلغاء</button></> : <button className="request-secondary" type="button" disabled={busy} onClick={() => setConfirm({ action: "cycle" })}>بدء دورة جديدة</button>}</div>}
