@@ -30,9 +30,9 @@ export const fallback = {
     before: `/images/image-${n * 2}.jpg`,
   })),
   plans: [
-    { label: "شهر", price: 650 },
-    { label: "شهرين", price: 1100 },
-    { label: "3 شهور", price: 1500 },
+    { label: "شهر", price: 650, offerPrice: null },
+    { label: "شهرين", price: 1100, offerPrice: null },
+    { label: "3 شهور", price: 1500, offerPrice: null },
   ],
   features: [
     "برنامج تمارين مخصص ليك",
@@ -52,6 +52,7 @@ export const fallback = {
     { question: "محتاج جيم؟", answer: "لا، الخطة بتتكتب على المتاح عندك: جيم أو بيت." }
   ],
   phone: "201287312665",
+  paymentNumber: "01021407790",
 };
 
 

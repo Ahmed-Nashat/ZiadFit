@@ -79,8 +79,9 @@ function FAQItem({ item }) {
 }
 function App() {
   const [copyStatus, setCopyStatus] = useState("");
+  const [siteAvailable, setSiteAvailable] = useState(false);
   const copyPaymentNumber = async () => {
-    try { await navigator.clipboard.writeText("01021407790"); setCopyStatus("تم النسخ"); }
+    try { await navigator.clipboard.writeText(data.paymentNumber); setCopyStatus("تم النسخ"); }
     catch { setCopyStatus("انسخ الرقم يدوياً"); }
   };
   const [data, setData] = useState(fallback),
@@ -88,7 +89,7 @@ function App() {
   const revealed = useRef(new WeakSet());
   useEffect(() => {
     // Only a complete, explicitly published payload is eligible to replace the local fallback.
-    fetch("/api/public/site")
+    fetch(`${import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://localhost:3000" : "/api")}/public/site`, { cache: "no-store" })
       .then((r) => {
         if (!r.ok) throw Error();
         return r.json();
@@ -100,8 +101,9 @@ function App() {
           typeof payload.content === "object"
         )
           setData(mergeContent(fallback, payload.content));
+        setSiteAvailable(true);
       })
-      .catch(() => {});
+      .catch(() => setSiteAvailable(false));
   }, []);
   useEffect(() => {
     if (!("IntersectionObserver" in window) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -321,20 +323,20 @@ function App() {
                 ))}
               </div>
               <div className="price">
-                {plan?.price != null ? (
+                {siteAvailable && plan?.price != null ? (
                   <>
-                    <b>{plan.price}</b>
+                    {plan.offerPrice != null && <s className="original-price">{plan.price}</s>}<b>{plan.offerPrice ?? plan.price}</b>
                     <span>{data.sections.pricing.currency}</span>
                   </>
                 ) : (
                   <span className="pending">{data.sections.pricing.unavailable}</span>
                 )}
               </div>
-              <div className="payment-number">
+              {siteAvailable && <div className="payment-number">
                 <span>رقم التحويل</span>
-                <div className="payment-number-box"><strong dir="ltr">0102 140 7790</strong><button type="button" onClick={copyPaymentNumber}>نسخ</button></div>
+                <div className="payment-number-box"><strong dir="ltr">{data.paymentNumber}</strong><button type="button" onClick={copyPaymentNumber}>نسخ</button></div>
                 <small role="status">{copyStatus || "بعد التحويل، ارفع صورة الإثبات عند إنشاء الحساب."}</small>
-              </div>
+              </div>}
               <a className="button full" href={register}>
                 {data.sections.pricing.subscribe} <span>↖</span>
               </a>
@@ -381,9 +383,10 @@ function App() {
               {data.footer.name.slice(0, -2)}<span>{data.footer.name.slice(-2)}</span>
             </b>
           </a>
-          <a dir="ltr" href={`tel:${data.footer.phone.replace(/\s/g, "")}`}>
-            {data.footer.phone}
-          </a>
+          {siteAvailable && <a dir="ltr" href={`tel:+${data.phone}`}>
+            +{data.phone}
+          </a>}
+          {siteAvailable && <a href={`https://wa.me/${data.phone}`} target="_blank" rel="noopener noreferrer">تواصل عبر واتساب ↗</a>}
           <small dir="ltr">{data.footer.copyright}</small>
           <a href="#top">{data.footer.back}</a>
         </div>
@@ -393,4 +396,4 @@ function App() {
 }
 const path = window.location.pathname.replace(/\/$/, "");
 const authRoute = ["/login", "/register"].includes(path);
-createRoot(document.getElementById("root")).render(path === "/account" ? <ClientAccount /> : path === "/admin/login" ? <AdminAuthPage /> : ["/admin/dashboard", "/admin/requests", "/admin/clients", "/admin/exercises", "/admin/plans", "/admin/progress", "/admin/account"].includes(path) ? <CoachDashboard page={path === "/admin/requests" ? "requests" : path === "/admin/clients" ? "clients" : path === "/admin/exercises" ? "exercises" : path === "/admin/plans" ? "plans" : path === "/admin/progress" ? "progress" : path === "/admin/account" ? "account" : "overview"} /> : authRoute ? <AuthPage /> : <App />);
+createRoot(document.getElementById("root")).render(path === "/account" ? <ClientAccount /> : path === "/admin/login" ? <AdminAuthPage /> : ["/admin/dashboard", "/admin/requests", "/admin/clients", "/admin/exercises", "/admin/plans", "/admin/progress", "/admin/account", "/admin/site"].includes(path) ? <CoachDashboard page={path === "/admin/requests" ? "requests" : path === "/admin/clients" ? "clients" : path === "/admin/exercises" ? "exercises" : path === "/admin/plans" ? "plans" : path === "/admin/progress" ? "progress" : path === "/admin/account" ? "account" : path === "/admin/site" ? "site" : "overview"} /> : authRoute ? <AuthPage /> : <App />);
