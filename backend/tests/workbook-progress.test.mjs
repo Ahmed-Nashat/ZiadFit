@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { calculateWorkbookProgress } from "../dist/src/modules/progress/workbook-progress.js";
+import { calculateWorkbookProgress, addImportedWeights } from "../dist/src/modules/progress/workbook-progress.js";
 import { createTrainingPlanSchema } from "../dist/src/modules/training-plans/training-plan.validation.js";
 import { startWorkoutSchema } from "../dist/src/modules/workouts/workout.validation.js";
 import { submitCheckInSchema } from "../dist/src/modules/progress/progress.validation.js";
@@ -41,4 +41,15 @@ test("saving the same day in week two preserves week one", async () => {
     trainingPlanRepo.findOneAndUpdate = async ({ update }) => { assert.deepEqual(update.$set.days.map((day) => day.weekNumber), [1, 2]); assert.equal(update.$set.days[0].exercises[0].sets, 2); assert.equal(update.$set.days[1].exercises[0].sets, 4); return new trainingPlanModel({ ...old.toObject(), ...update.$set }); };
     await trainingPlanService.createTrainingPlan(id, { clientId: id, title: "Plan", days: [{ name: "A", weekNumber: 2, exercises: [{ exerciseName: "Press", sets: 4, reps: 10 }] }] });
   } finally { userRepo.findOne = saved.user; userRepo.findMany = saved.users; exerciseRepo.findMany = saved.exercises; trainingPlanRepo.findOne = saved.find; trainingPlanRepo.findOneAndUpdate = saved.update; }
+});
+
+test("imported weights appear in weekly progress without claiming attendance", () => {
+  const days = [{ name: "A", weekNumber: 1, exercises: [{ exerciseId: "x", sets: 2 }] }, { name: "A", weekNumber: 2, exercises: [{ exerciseId: "x", sets: 2 }] }];
+  const exercises = [{ _id: "x", name: "Press", muscleGroup: "Chest" }];
+  const base = calculateWorkbookProgress(days, [], exercises);
+  const result = addImportedWeights(base, [{ weekNumber: 1, exercises: [{ exerciseId: "x", sets: [{ weightKg: 20 }, {}] }] }, { weekNumber: 2, exercises: [{ exerciseId: "x", sets: [{ weightKg: 25 }] }] }], days, exercises);
+  assert.deepEqual(result.exerciseWeights[0].weights, [20,25,null,null]);
+  assert.equal(result.exerciseWeights[0].changeKg, 5);
+  assert.equal(result.weeks[0].completedSessions, 0);
+  assert.equal(result.weeks[0].completedExercises, 0);
 });

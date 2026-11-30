@@ -11,6 +11,7 @@ import { userRepo } from "../../common/repo/user.repo.js";
 import { roleEnum } from "../../common/enums/role.enum.js";
 import type { IWorkout } from "../../common/interface/workout.interface.js";
 import type { ITrainingPlan } from "../../common/interface/training-plan.interface.js";
+import { importedWorkoutModel } from "../../database/models/imported-workout.model.js";
 
 class WorkoutService {
   private formatWorkout(workout: HydratedDocument<IWorkout>) {
@@ -113,6 +114,17 @@ class WorkoutService {
     };
   }
 
+  async getImportedHistory(clientId: string) {
+    const history = await importedWorkoutModel.find({ clientId: new Types.ObjectId(clientId) }).sort({ weekNumber: -1, dayOrder: -1, _id: -1 }).lean();
+    return history.map(({ _id, dayName, weekNumber, exercises }) => ({ _id, dayName, weekNumber, exercises: exercises.map(({ exerciseName, sets }) => ({ exerciseName, sets })) }));
+  }
+
+  async getClientImportedHistory(clientId: string) {
+    const client = await userRepo.findOne({ filter: { _id: new Types.ObjectId(clientId), role: roleEnum.client }, projection: { firstName: 1 } });
+    if (!client) throw new NotFoundException("Client not found");
+    return this.getImportedHistory(clientId);
+  }
+
   async getPreviousPerformance(clientId: string, exerciseName: string) {
     const escaped = exerciseName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const namePattern = new RegExp(`^${escaped}$`, "i");
@@ -132,7 +144,11 @@ class WorkoutService {
     const exercise = workout?.exercises.find(
       (item) => namePattern.test(item.exerciseName) && item.sets.length > 0,
     );
-    if (!workout || !exercise) return { exerciseName, previous: null };
+    if (!workout || !exercise) {
+      const imported = await importedWorkoutModel.findOne({ clientId: new Types.ObjectId(clientId), exercises: { $elemMatch: { exerciseName: namePattern, "sets.0": { $exists: true } } } }).sort({ weekNumber: -1, dayOrder: -1, _id: -1 }).lean();
+      const item = imported?.exercises.find((entry) => namePattern.test(entry.exerciseName) && entry.sets.length > 0);
+      return { exerciseName: item?.exerciseName ?? exerciseName, previous: imported && item ? { dayName: imported.dayName, weekNumber: imported.weekNumber, finishedAt: null, imported: true, sets: item.sets } : null };
+    }
     return {
       exerciseName: exercise.exerciseName,
       previous: {

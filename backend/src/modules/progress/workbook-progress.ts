@@ -2,6 +2,30 @@ type SetEntry = { weightKg?: number; reps: number };
 type PlanDay = { name: string; weekNumber?: number; exercises: { exerciseId: unknown; sets: number }[] };
 type Workout = { weekNumber?: number; dayName: string; exercises: { exerciseId: unknown; sets: SetEntry[]; targetSets: number }[] };
 type Exercise = { _id: unknown; name: string; muscleGroup: string };
+type ImportedHistory = { weekNumber: number; exercises: { exerciseId: unknown; sets: { weightKg?: number | null }[] }[] };
+
+export function addImportedWeights<T extends ReturnType<typeof calculateWorkbookProgress>>(result: T, history: ImportedHistory[], days: PlanDay[], exercises: Exercise[]): T {
+  const planned = new Set(days.flatMap((day) => day.exercises.map((exercise) => String(exercise.exerciseId))));
+  const names = new Map(exercises.map((exercise) => [String(exercise._id), exercise.name]));
+  const weights = new Map<string, { name: string; weights: (number | null)[] }>(result.exerciseWeights.map((entry) => [entry.exerciseId, { name: entry.name, weights: [...entry.weights] }]));
+  for (const workout of history) for (const exercise of workout.exercises) {
+    const id = String(exercise.exerciseId), name = names.get(id), index = workout.weekNumber - 1;
+    if (!planned.has(id) || !name || index < 0 || index > 3) continue;
+    const values = exercise.sets.flatMap((set) => typeof set.weightKg === "number" && Number.isFinite(set.weightKg) && set.weightKg >= 0 ? [set.weightKg] : []);
+    if (!values.length) continue;
+    const item = weights.get(id) ?? { name, weights: [null, null, null, null] };
+    item.weights[index] = Math.max(item.weights[index] ?? 0, ...values);
+    weights.set(id, item);
+  }
+  const exerciseWeights = [...weights].map(([exerciseId, item]) => {
+    const latest = [...item.weights].reverse().find((value): value is number => value !== null) ?? null;
+    const baseline = item.weights[0];
+    const changeKg = latest !== null && baseline != null ? Math.round((latest - baseline) * 100) / 100 : null;
+    const changePercent = changeKg !== null && baseline ? Math.round(changeKg / baseline * 10000) / 100 : null;
+    return { exerciseId, name: item.name, weights: item.weights, latest, changeKg, changePercent };
+  });
+  return { ...result, exerciseWeights };
+}
 
 // Counts one most-recent completed session per assigned day, avoiding over-100% adherence.
 export function calculateWorkbookProgress(days: PlanDay[], workouts: Workout[], exercises: Exercise[]) {

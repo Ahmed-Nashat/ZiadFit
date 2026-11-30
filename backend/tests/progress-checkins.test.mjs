@@ -6,6 +6,7 @@ import { submitCheckInSchema, coachCheckInListSchema, exerciseProgressSchema } f
 import { checkInRepo } from "../dist/src/common/repo/check-in.repo.js";
 import { userRepo } from "../dist/src/common/repo/user.repo.js";
 import { checkInModel } from "../dist/src/database/models/check-in.model.js";
+import { importedWorkoutModel } from "../dist/src/database/models/imported-workout.model.js";
 import { workoutModel } from "../dist/src/database/models/workout.model.js";
 import { roleBasedAccessMiddleware } from "../dist/src/common/middleware/authorization.js";
 import { roleEnum } from "../dist/src/common/enums/role.enum.js";
@@ -60,8 +61,9 @@ test("summary compares previous and first weights and counts completed workouts"
 });
 
 test("exercise progress is client scoped and reports recent completed sets", async () => {
-  const original=workoutModel.find;
+  const original=workoutModel.find, importedFind=importedWorkoutModel.find;
   try {
+    importedWorkoutModel.find=()=>query([]);
     workoutModel.find=(filter)=>{
       assert.equal(String(filter.clientId),clientId);assert.equal(filter.status,'completed');
       assert.equal(filter.exercises.$elemMatch.exerciseName.test('Squat'),true);
@@ -72,7 +74,7 @@ test("exercise progress is client scoped and reports recent completed sets", asy
     const result=await progressService.getExerciseProgress(clientId,'squat');
     assert.equal(result.sessions[0].bestWeightKg,45);assert.equal(result.sessions[0].totalReps,18);
     assert.equal('exerciseId' in result.sessions[0],false);
-  } finally {workoutModel.find=original;}
+  } finally {workoutModel.find=original;importedWorkoutModel.find=importedFind;}
 });
 
 test("coach views validate the client and show their name", async () => {

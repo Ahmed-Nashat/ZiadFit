@@ -7,7 +7,8 @@ import { checkInModel } from "../../database/models/check-in.model.js";
 import { workoutModel } from "../../database/models/workout.model.js";
 import { trainingPlanModel } from "../../database/models/training-plan.model.js";
 import { exerciseModel } from "../../database/models/exercise.model.js";
-import { calculateWorkbookProgress } from "./workbook-progress.js";
+import { importedWorkoutModel } from "../../database/models/imported-workout.model.js";
+import { addImportedWeights, calculateWorkbookProgress } from "./workbook-progress.js";
 import type { ICheckIn } from "../../common/interface/check-in.interface.js";
 
 class ProgressService {
@@ -33,11 +34,12 @@ class ProgressService {
     const selected = cycle ?? plan;
     const selectedCycleId = cycle ? (cycle.legacy ? null : cycle.cycleId) : plan.cycleId;
     const cycleFilter = selectedCycleId ? { cycleId: selectedCycleId } : { cycleId: null };
-    const [workouts, exercises] = await Promise.all([
+    const [workouts, exercises, imported] = await Promise.all([
       workoutModel.find({ clientId: id, planId: plan._id, ...cycleFilter, status: "completed", weekNumber: { $gte: 1, $lte: 4 } }).sort({ finishedAt: -1, _id: -1 }).lean(),
       exerciseModel.find({ _id: { $in: selected.days.flatMap((day) => day.exercises.map((exercise) => exercise.exerciseId)) } }).select("name muscleGroup").lean(),
+      selectedCycleId ? Promise.resolve([]) : importedWorkoutModel.find({ clientId: id, planId: plan._id }).lean(),
     ]);
-    return { ...calculateWorkbookProgress(selected.days, workouts, exercises), muscleTargets: selected.muscleTargets instanceof Map ? Object.fromEntries(selected.muscleTargets) : (selected.muscleTargets ?? {}) };
+    return { ...addImportedWeights(calculateWorkbookProgress(selected.days, workouts, exercises), imported, selected.days, exercises), muscleTargets: selected.muscleTargets instanceof Map ? Object.fromEntries(selected.muscleTargets) : (selected.muscleTargets ?? {}) };
   }
 
   async getClientWorkbookProgress(clientId: string, cycleId = "current") {
@@ -184,7 +186,7 @@ class ProgressService {
       clientId: new Types.ObjectId(clientId),
       status: "completed",
       exercises: { $elemMatch: { exerciseName: pattern, "sets.0": { $exists: true } } },
-    }).sort({ finishedAt: -1, _id: -1 }).limit(12).select("finishedAt dayName exercises").lean();
+    }).sort({ finishedAt: -1, _id: -1 }).limit(12).select("finishedAt createdAt dayName exercises").lean();
     const sessions = workouts.flatMap((workout) => workout.exercises
       .filter((exercise) => pattern.test(exercise.exerciseName) && exercise.sets.length > 0)
       .map((exercise) => {
@@ -192,12 +194,18 @@ class ProgressService {
         return {
           dayName: workout.dayName,
           finishedAt: workout.finishedAt ?? null,
+          recordedAt: workout.createdAt ?? null,
           bestWeightKg: weights.length ? Math.max(...weights) : null,
           totalReps: exercise.sets.reduce((total, set) => total + set.reps, 0),
           sets: exercise.sets.map(({ setNumber, reps, weightKg }) => ({ setNumber, reps, ...(weightKg !== undefined ? { weightKg } : {}) })),
         };
       })).reverse();
-    return { exerciseName, sessions };
+    const imported = await importedWorkoutModel.find({ clientId: new Types.ObjectId(clientId), exercises: { $elemMatch: { exerciseName: pattern, "sets.0": { $exists: true } } } }).sort({ weekNumber: 1, dayOrder: 1, _id: 1 }).lean();
+    const earlier = imported.flatMap((workout) => workout.exercises.filter((exercise) => pattern.test(exercise.exerciseName) && exercise.sets.length > 0).map((exercise) => {
+      const weights = exercise.sets.flatMap((set) => typeof set.weightKg === "number" ? [set.weightKg] : []);
+      return { dayName: workout.dayName, weekNumber: workout.weekNumber, imported: true, importedAt: workout.createdAt, finishedAt: null, bestWeightKg: weights.length ? Math.max(...weights) : null, totalReps: exercise.sets.every((set) => typeof set.reps === "number") ? exercise.sets.reduce((sum, set) => sum + (set.reps ?? 0), 0) : null, sets: exercise.sets };
+    }));
+    return { exerciseName, sessions: [...earlier, ...sessions].slice(-12) };
   }
 
   async getClientExerciseProgress(clientId: string, exerciseName: string) {
