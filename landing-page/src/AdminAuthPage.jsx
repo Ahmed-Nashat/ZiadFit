@@ -32,6 +32,7 @@ export default function AdminAuthPage() {
         <div className="auth-card-top"><span>ZIADFIT / COACH ACCESS</span></div>
         <>
           <h2 id="admin-auth-title">تسجيل دخول الكوتش.</h2><p className="auth-sub">سجّل دخولك ببيانات حساب الكوتش للمتابعة.</p>
+          {new URLSearchParams(window.location.search).get("passwordChanged") === "1" && <div className="auth-alert" role="status">تم تغيير كلمة المرور. سجّل دخولك بكلمة المرور الجديدة.</div>}
           {error && <div className="auth-alert error" role="alert">{error}</div>}
           <form className="auth-form" onSubmit={submit}>
             <label className="auth-field"><span>البريد الإلكتروني</span><input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required dir="ltr" placeholder="name@example.com" autoComplete="username"/></label>
