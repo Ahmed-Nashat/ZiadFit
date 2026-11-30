@@ -35,7 +35,7 @@ const userSchema = new mongoose.Schema<IUser>(
     gender: {
       type: Number,
       enum: enums.genderEnum,
-      required: true,
+      required: function (this: IUser): boolean { return !this.existingClientStatus; },
     },
     phoneNumber: {
       type: String,
@@ -58,8 +58,9 @@ const userSchema = new mongoose.Schema<IUser>(
     },
     DOB: {
       type: Date,
-      required: true,
+      required: function (this: IUser): boolean { return !this.existingClientStatus; },
     },
+    existingClientStatus: { type: String, enum: ["unverified", "pending", "approved", "rejected"] },
     credentialsChangedAt: Number,
     paymentProof: { type: String, select: false, immutable: true },
   },

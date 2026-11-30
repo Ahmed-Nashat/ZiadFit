@@ -11,6 +11,7 @@ import { sendSubscriptionReminders } from "./src/modules/subscriptions/subscript
 export const app = express();
 app.use(helmet());
 app.use("/auth/signup", express.json({ limit: "3mb" }));
+app.use("/existing-clients", express.json({ limit: "2mb" }));
 app.use(express.json(), cors());
 
 app.get(
@@ -39,6 +40,7 @@ app.get("/", (_req: Request, res: Response) =>
   res.status(200).json({ msg: "Server is health" }),
 );
 app.use("/auth", routers.authRouter);
+app.use("/existing-clients", routers.existingClientsRouter);
 app.use("/user", routers.userRouter);
 app.use("/subscription", routers.subscriptionRouter);
 app.use("/questionnaire", routers.questionnaireRouter);

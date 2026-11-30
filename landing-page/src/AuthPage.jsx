@@ -62,22 +62,24 @@ export default function AuthPage() {
   const [message, setMessage] = useState("");
   const [signedIn, setSignedIn] = useState(false);
   const [paymentProof, setPaymentProof] = useState(null);
+  const [existingClient, setExistingClient] = useState(false);
   const change = (event) => setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
   const switchMode = (next) => { setMode(next); setError(""); setMessage(""); };
 
   async function submit(event) {
     event.preventDefault();
-    if (mode === "register" && !form.DOB) { setError("من فضلك اختار تاريخ ميلادك."); return; }
+    if (mode === "register" && !existingClient && !form.DOB) { setError("من فضلك اختار تاريخ ميلادك."); return; }
     setError(""); setMessage(""); setBusy(true);
     try {
       if (mode === "register") {
+        if (existingClient) { await request("signup-existing", { firstName: form.firstName, lastName: form.lastName, email: form.email, phoneNumber: form.phoneNumber, password: form.password }); setMode("verify"); setMessage("بعتنالك كود التفعيل على الإيميل."); return; }
         if (!paymentProof || !["image/jpeg", "image/png"].includes(paymentProof.type) || paymentProof.size > 2 * 1024 * 1024) throw new Error("ارفع صورة تحويل بصيغة JPG أو PNG بحجم لا يزيد عن 2 ميجابايت.");
         const proof = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(new Error("تعذر قراءة صورة التحويل.")); reader.readAsDataURL(paymentProof); });
         await request("signup", { firstName: form.firstName, lastName: form.lastName, email: form.email, phoneNumber: form.phoneNumber, password: form.password, cPassword: form.cPassword, DOB: form.DOB, gender: Number(form.gender), paymentProof: proof });
         setMode("verify"); setMessage("بعتنالك كود التفعيل على الإيميل.");
       } else if (mode === "verify") {
-        await request("confirm-email", { email: form.email, otp: form.otp });
-        setMode("login"); setMessage("تم تفعيل حسابك. سجّل دخولك للمتابعة.");
+        const result = await request("confirm-email", { email: form.email, otp: form.otp });
+        setMode("login"); setMessage(result?.existingClientStatus === "pending" || existingClient ? "تم تأكيد بريدك. طلبك في انتظار موافقة الكوتش؛ يمكنك تسجيل الدخول لمتابعة حالته." : "تم تفعيل حسابك. سجّل دخولك للمتابعة.");
       } else if (mode === "forgot") {
         await request("forgot-password", { email: form.email, password: form.password, cPassword: form.cPassword });
         setMode("reset"); setMessage("لو الإيميل مسجل، هيجيلك كود لاستعادة كلمة المرور.");
@@ -112,13 +114,14 @@ export default function AuthPage() {
           <div className="auth-card-top"><span>ZIADFIT / {mode === "register" ? "01" : "02"}</span><span>✳</span></div>
           <h2 id="auth-title">{title}</h2><p className="auth-sub">{mode === "register" ? "املأ بياناتك وابدأ رحلتك مع الكابتن." : mode === "login" ? "سجّل دخولك وكمّل من مكان ما وقفت." : mode === "forgot" ? "اكتب إيميلك وكلمة المرور الجديدة، وهنبعتلك كود التأكيد." : "اكتب الكود المكوّن من 6 أرقام اللي وصلك على الإيميل."}</p>
           {error && <div className="auth-alert error" role="alert">{error}</div>}{message && <div className="auth-alert" role="status">{message}</div>}
+          {mode === "register" && <fieldset className="auth-gender"><legend>هل أنت عميل حالي؟</legend><div className="gender-options"><label><input type="radio" checked={!existingClient} onChange={() => setExistingClient(false)}/><span>عميل جديد</span></label><label><input type="radio" checked={existingClient} onChange={() => setExistingClient(true)}/><span>عميل حالي</span></label></div></fieldset>}
           <form className="auth-form" onSubmit={submit}>
             {mode === "register" && <div className="auth-grid"><Field label="الاسم الأول" name="firstName" value={form.firstName} onChange={change} required minLength={3} maxLength={20} autoComplete="given-name"/><Field label="اسم العائلة" name="lastName" value={form.lastName} onChange={change} required minLength={3} maxLength={20} autoComplete="family-name"/></div>}
             {["login", "register", "forgot", "verify", "reset"].includes(mode) && <Field label="البريد الإلكتروني" name="email" type="email" value={form.email} onChange={change} required dir="ltr" placeholder="name@example.com" autoComplete="email"/>}
-            {mode === "register" && <><Field label="رقم الهاتف" name="phoneNumber" type="tel" value={form.phoneNumber} onChange={change} required dir="ltr" placeholder="+201012345678" pattern="\+201[0125][0-9]{8}" title="اكتب رقم مصري بصيغة +201012345678"/><div className="auth-grid"><DatePicker value={form.DOB} onChange={change}/><fieldset className="auth-field auth-gender"><legend>النوع</legend><div className="gender-options">{[["0","ذكر"],["1","أنثى"]].map(([value,label]) => <label key={value}><input type="radio" name="gender" value={value} checked={form.gender === value} onChange={change}/><span>{label}</span></label>)}</div></fieldset></div></>}
+            {mode === "register" && <><Field label="رقم الهاتف" name="phoneNumber" type="tel" value={form.phoneNumber} onChange={change} required dir="ltr" placeholder="+201012345678" pattern="\+201[0125][0-9]{8}" title="اكتب رقم مصري بصيغة +201012345678"/>{!existingClient && <div className="auth-grid"><DatePicker value={form.DOB} onChange={change}/><fieldset className="auth-field auth-gender"><legend>النوع</legend><div className="gender-options">{[["0","ذكر"],["1","أنثى"]].map(([value,label]) => <label key={value}><input type="radio" name="gender" value={value} checked={form.gender === value} onChange={change}/><span>{label}</span></label>)}</div></fieldset></div>}</>}
             {["login", "register", "forgot"].includes(mode) && <Field label={mode === "forgot" ? "كلمة المرور الجديدة" : "كلمة المرور"} name="password" type="password" value={form.password} onChange={change} required minLength={8} maxLength={mode === "login" ? 72 : 20} dir="ltr" autoComplete={mode === "login" ? "current-password" : "new-password"}/>}
-            {["register", "forgot"].includes(mode) && <Field label="تأكيد كلمة المرور" name="cPassword" type="password" value={form.cPassword} onChange={change} required minLength={8} maxLength={20} dir="ltr" autoComplete="new-password"/>}
-            {mode === "register" && <label className="auth-field payment-upload"><span>صورة إثبات التحويل</span><input type="file" accept="image/jpeg,image/png" required onChange={(event) => setPaymentProof(event.target.files?.[0] || null)}/><small>ارفع صورة واضحة للتحويل بصيغة JPG أو PNG، بحد أقصى 2 ميجابايت.</small></label>}
+            {((mode === "register" && !existingClient) || mode === "forgot") && <Field label="تأكيد كلمة المرور" name="cPassword" type="password" value={form.cPassword} onChange={change} required minLength={8} maxLength={20} dir="ltr" autoComplete="new-password"/>}
+            {mode === "register" && !existingClient && <label className="auth-field payment-upload"><span>صورة إثبات التحويل</span><input type="file" accept="image/jpeg,image/png" required onChange={(event) => setPaymentProof(event.target.files?.[0] || null)}/><small>ارفع صورة واضحة للتحويل بصيغة JPG أو PNG، بحد أقصى 2 ميجابايت.</small></label>}
             {["verify", "reset"].includes(mode) && <Field label={`كود التأكيد — ${form.email}`} name="otp" value={form.otp} onChange={change} required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} dir="ltr" placeholder="000000" autoComplete="one-time-code"/>}
             {mode === "login" && <button className="auth-text-link auth-forgot" type="button" onClick={() => switchMode("forgot")}>نسيت كلمة المرور؟</button>}
             <button className="button full auth-submit" type="submit" disabled={busy}>{busy ? "جاري التحميل..." : ({login:"تسجيل الدخول",register:"إنشاء حساب",verify:"تفعيل الحساب",forgot:"إرسال الكود",reset:"تأكيد كلمة المرور"})[mode]} <span>←</span></button>

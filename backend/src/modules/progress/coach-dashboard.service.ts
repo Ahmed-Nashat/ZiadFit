@@ -84,7 +84,7 @@ export class CoachDashboardService {
     const now = new Date();
     const [clientResults, exerciseResults, pendingQuestionnaires, activeSubscriptions, expiringSubscriptions, recentCheckIns] = await Promise.all([
       userModel.aggregate<CohortMetrics>([
-        { $match: { role: roleEnum.client, createdAt: { $lt: period.to } } },
+        { $match: { role: roleEnum.client, existingClientStatus: { $nin: ["unverified", "pending", "rejected"] }, createdAt: { $lt: period.to } } },
         ...clientMetricsPipeline(period),
         { $group: {
           _id: null,
@@ -126,7 +126,7 @@ export class CoachDashboardService {
 
   async getClients(period: Period, page: number, limit: number) {
     const result = await userModel.aggregate<{ data: ClientMetrics[]; count: { total: number }[] }>([
-      { $match: { role: roleEnum.client, createdAt: { $lt: period.to } } },
+      { $match: { role: roleEnum.client, existingClientStatus: { $nin: ["unverified", "pending", "rejected"] }, createdAt: { $lt: period.to } } },
       { $sort: { createdAt: -1, _id: -1 } },
       { $facet: { count: [{ $count: "total" }], data: [{ $skip: (page - 1) * limit }, { $limit: limit }, ...clientMetricsPipeline(period)] } },
     ]);

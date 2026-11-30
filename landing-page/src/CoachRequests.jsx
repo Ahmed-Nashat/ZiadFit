@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { clearCoachSession, coachRequest, isAuthenticationError } from "./coach-session";
 import "./coach-requests.css";
+import ExistingClientRequests from "./ExistingClientRequests";
 
 const fields = [
   ["primaryGoal", "الهدف الأساسي"], ["secondaryGoal", "هدف إضافي"], ["heightCm", "الطول (سم)"], ["weightKg", "الوزن (كجم)"], ["bodyFatPercentage", "نسبة الدهون (%)"], ["energyLevel", "مستوى الطاقة من 10"], ["stress", "التوتر"], ["smoking", "التدخين"], ["medicalHistory", "التاريخ الطبي"], ["trainingExp", "الخبرة التدريبية"], ["trainingDaysPerWeek", "أيام التدريب أسبوعياً"], ["sessionDurationMinutes", "مدة التمرين (دقيقة)"], ["availableEquipment", "المعدات المتاحة"], ["injuriesOrRestrictions", "الإصابات أو القيود"], ["sleepHours", "ساعات النوم"], ["preferredPlan", "الخطة المفضلة"],
@@ -8,7 +9,7 @@ const fields = [
 const formatDate = (value) => { const date = new Date(value); return Number.isNaN(date.getTime()) ? "—" : new Intl.DateTimeFormat("ar-EG-u-nu-latn", { day: "numeric", month: "short", year: "numeric" }).format(date); };
 const expired = (error) => { if (!isAuthenticationError(error)) return false; clearCoachSession(); window.location.replace("/admin/login"); return true; };
 
-export default function CoachRequests() {
+function QuestionnaireRequests() {
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("");
   const [version, setVersion] = useState(0);
@@ -85,4 +86,9 @@ export default function CoachRequests() {
       </>}</div>
     </div>}
   </section>;
+}
+
+export default function CoachRequests() {
+  const [view, setView] = useState(() => new URLSearchParams(window.location.search).get("type") === "existing" ? "existing" : "questionnaire");
+  return <><div className="request-filters" role="group" aria-label="نوع الطلب">{[["questionnaire", "طلبات الاشتراك"], ["existing", "طلبات العملاء الحاليين"]].map(([value, label]) => <button type="button" key={value} className={view === value ? "selected" : ""} aria-pressed={view === value} onClick={() => setView(value)}>{label}</button>)}</div>{view === "existing" ? <ExistingClientRequests/> : <QuestionnaireRequests/>}</>;
 }

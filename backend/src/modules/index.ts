@@ -6,3 +6,5 @@ export { exerciseRouter } from "./exercises/index.js";
 export { trainingPlanRouter } from "./training-plans/index.js";
 export { workoutRouter } from "./workouts/index.js";
 export { progressRouter } from "./progress/index.js";
+
+export { existingClientsRouter } from "./existing-clients/existing-clients.controller.js";
