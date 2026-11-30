@@ -3,3 +3,32 @@
 .workbook-table { overflow-x: auto; }
 .workbook-table table { border-collapse: collapse; width: 100%; margin-block: 12px 24px; }
 .workbook-table th, .workbook-table td { padding: 10px; border: 1px solid #344258; text-align: start; white-space: nowrap; }
+
+/* Completed workout history */
+.client-history-entry{border:1px solid #344258;border-radius:12px;overflow:hidden;background:#0b111d}
+.client-history-toggle{padding:20px 22px;gap:20px;transition:background .18s ease}
+.client-history-toggle:hover{background:#111c2a}
+.client-history-toggle .history-title{display:flex;flex-wrap:wrap;align-items:center;gap:8px 13px;min-width:0}
+.client-history-toggle .history-title strong{flex-basis:100%;font-size:18px;line-height:1.3}
+.client-history-toggle .history-status{color:#dff75c;background:#263122;border:1px solid #465530;border-radius:99px;padding:3px 9px;font-size:10px;font-weight:800}
+.client-history-toggle .history-meta{color:#8fa1b7;font-size:12px}
+.client-history-toggle .history-header-end{display:flex;align-items:center;gap:14px;flex-shrink:0;color:#aebed0}
+.client-history-toggle time{direction:ltr;white-space:nowrap;font-size:12px}
+.client-history-toggle .history-chevron{display:grid;place-items:center;width:30px;height:30px;border:1px solid #344258;border-radius:8px;color:#dce7f4;font-size:20px;line-height:1;transition:transform .2s ease}
+.client-history-toggle[aria-expanded="true"] .history-chevron{transform:rotate(180deg)}
+.client-history-content>div{padding-inline:20px}
+.client-history-content.is-open>div{padding-bottom:20px}
+.history-exercise-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;padding-top:4px}
+.client-history-exercise{padding:16px;border:1px solid #263447;border-radius:9px;background:#111a27;min-width:0}
+.history-exercise-head{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.history-exercise-head strong{color:#f6f8fc;font-size:14px;overflow-wrap:anywhere}
+.history-exercise-number{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:7px;background:#202e3c;color:#dff75c;font-size:11px;font-weight:800}
+.history-set-labels,.history-set{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;align-items:center}
+.history-set-labels{padding:0 0 9px;color:#879ab1;font-size:10px;font-weight:700}
+.history-set{padding:10px 0;border-top:1px solid #273649;color:#e4edf6;font-size:13px;font-weight:700}
+.history-set span:last-child,.history-set-labels span:last-child{text-align:end}
+.history-set small{color:#93a5b9;font-size:11px;font-weight:400}
+.history-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.client-history-exercise>p{margin:0;color:#a8b4c6;font-size:12px}
+@media(max-width:480px){.client-history-toggle{padding:16px;gap:10px}.client-history-toggle .history-header-end{gap:8px}.client-history-toggle time{font-size:11px}.client-history-content>div{padding-inline:12px}.client-history-content.is-open>div{padding-bottom:12px}.history-exercise-grid{grid-template-columns:1fr}.client-history-exercise{padding:14px}}
+@media(prefers-reduced-motion:reduce){.client-history-toggle,.history-chevron{transition:none}}
