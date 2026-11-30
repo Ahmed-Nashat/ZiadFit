@@ -4,6 +4,7 @@ import "./coach-requests.css";
 import "./coach-clients.css";
 import "./client-progress.css";
 import WorkbookProgress from "./WorkbookProgress";
+import TraineeOverview from "./TraineeOverview";
 
 const fmtDate = (value) => { if (!value) return "—"; const date = new Date(value); return Number.isNaN(date.getTime()) ? "—" : new Intl.DateTimeFormat("ar-EG-u-nu-latn", { year: "numeric", month: "short", day: "numeric" }).format(date); };
 const fmtNumber = (value) => value == null ? "—" : new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(value);
@@ -47,6 +48,7 @@ function ClientDetail({ clientId }) {
   const workouts = useResource(`/workouts/clients/${clientId}/history?page=${workoutPage}&limit=5`);
   return <div className="client-detail">
     <div className="client-shortcuts"><a className="request-secondary" href={`/admin/plans?client=${encodeURIComponent(clientId)}`} onClick={navigateToClient}>الخطة التدريبية ←</a><a className="request-secondary" href={`/admin/progress?client=${encodeURIComponent(clientId)}`} onClick={navigateToClient}>تقدم التمارين ←</a></div>
+    <TraineeOverview load={coachRequest} path={`/progress/clients/${clientId}/overview`}/>
     <section className="client-panel"><Resource resource={profile}>{(client) => <><span className="overview-eyebrow">ملف العميل</span><h2>{client.firstName} {client.lastName}</h2><div className="client-profile-grid"><div><span>البريد الإلكتروني</span><strong dir="ltr">{client.email}</strong></div><div><span>رقم الهاتف</span>{client.phoneNumber ? <div className="client-phone"><a dir="ltr" href={`tel:${client.phoneNumber}`}>{client.phoneNumber}</a>{/^\+[1-9]\d{7,14}$/.test(client.phoneNumber) && <a href={`https://wa.me/${client.phoneNumber.slice(1)}`} target="_blank" rel="noopener noreferrer">واتساب ↗</a>}</div> : <strong>غير متاح</strong>}</div><div><span>تاريخ الميلاد</span><strong>{fmtDate(client.DOB)}</strong></div><div><span>حالة الحساب</span><strong>{client.accountStatus === 1 ? "موقوف" : "نشط"}</strong></div></div></>}</Resource></section>
     <div className="client-panels"><section className="client-panel"><span className="overview-eyebrow">الاشتراك</span><h3>حالة الاشتراك</h3><Resource resource={subscription}>{(sub) => <div className="client-subscription"><strong>{({ active: "نشط", expired: "منتهي", none: "لا يوجد اشتراك" })[sub.status] || "غير متاح"}</strong>{sub.startAt && <p>يبدأ: {fmtDate(sub.startAt)}</p>}{sub.endAt && <p>ينتهي: {fmtDate(sub.endAt)}</p>}</div>}</Resource></section>
       <section className="client-panel"><span className="overview-eyebrow">ملخص التقدم</span><h3>نشاط العميل</h3><Resource resource={summary}>{(data) => <div className="client-summary"><div><strong>{fmtNumber(data.completedWorkouts)}</strong><span>حصص مكتملة</span></div><div><strong>{fmtNumber(data.completedExercises)}</strong><span>تمارين مسجلة</span></div><div><strong>{fmtNumber(data.latestWeightKg)}</strong><span>آخر وزن (كجم)</span></div><div><strong>{fmtNumber(data.checkInCount)}</strong><span>تحديث وزن</span></div></div>}</Resource></section></div>

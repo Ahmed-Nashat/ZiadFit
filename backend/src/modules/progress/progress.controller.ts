@@ -13,6 +13,11 @@ import { workbookProgressSchema, coachWorkbookProgressSchema } from "./progress.
 
 export const progressRouter = Router();
 
+progressRouter.get("/me/overview", authenticateProfile, roleBasedAccessMiddleware([roleEnum.client]),
+  respopnseFormatter(async (req: Request) => ({ status: 200, msg: "Trainee overview retrieved", data: await progressService.getTraineeOverview(String(req.user!._id)) })));
+progressRouter.get("/clients/:clientId/overview", authenticate, roleBasedAccessMiddleware([roleEnum.coach]), validator(coachProgressSummarySchema),
+  respopnseFormatter(async (req: Request) => ({ status: 200, msg: "Trainee overview retrieved", data: await progressService.getTraineeOverview(req.validate.params.clientId) })));
+
 progressRouter.get("/me/cycles", authenticateProfile, roleBasedAccessMiddleware([roleEnum.client]),
   respopnseFormatter(async (req: Request) => ({ status: 200, msg: "Cycles retrieved", data: await progressService.getCycles(String(req.user!._id)) })));
 progressRouter.get("/clients/:clientId/cycles", authenticate, roleBasedAccessMiddleware([roleEnum.coach]), validator(coachProgressSummarySchema),

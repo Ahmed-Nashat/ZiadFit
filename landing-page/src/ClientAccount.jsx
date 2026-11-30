@@ -7,6 +7,7 @@ import ClientCheckIns from "./ClientCheckIns";
 import ClientProfile from "./ClientProfile";
 import ClientWeekSelector from "./ClientWeekSelector";
 import TrainingGuide from "./TrainingGuide";
+import TraineeOverview from "./TraineeOverview";
 
 const questions = [
   ["primaryGoal", "هدفك الأساسي", "text"], ["secondaryGoal", "هدف إضافي (اختياري)", "text"],
@@ -92,7 +93,7 @@ export default function ClientAccount() {
     catch (err) { if (isClientAuthError(err)) { clearClientSession(); window.location.replace("/login"); } else { setError("تعذر تسجيل الخروج. حاول مرة أخرى."); setBusy(false); } }
   }
 
-  const selectedTab = activeTab ?? ((plan || questionnaire?.status === "accepted") ? "plan" : questionnaire ? "progress" : "profile");
+  const selectedTab = activeTab ?? ((plan || questionnaire) ? "overview" : "profile");
   const statusText = { pending: ["تم استلام استبيانك", "طلبك في انتظار مراجعة الكوتش."], reviewed: ["تمت مراجعة استبيانك", "الكوتش هيكون على تواصل معاك قبل تفعيل الاشتراك."], accepted: ["تم قبول استبيانك", "خطتك التدريبية تظهر هنا عند إضافتها."] };
   return <main className="client-account" dir="rtl"><header className="client-account-header"><a className="logo" href="/" dir="ltr"><b>ZIAD<span>FIT</span></b></a><button type="button" onClick={logout} disabled={busy || loading}>تسجيل الخروج ←</button></header><div className="client-account-content">
     {loading ? <p className="client-account-state" role="status">جاري تحميل حسابك...</p> : !profile ? <div className="client-account-card"><p role="alert">{error}</p><button className="button" type="button" onClick={() => setAttempt((value) => value + 1)}>حاول مرة أخرى</button><a href="/login">تسجيل الدخول</a></div> : <>
@@ -110,6 +111,7 @@ export default function ClientAccount() {
       </section>
       {questionnaire ? !plan && <section className="client-account-card"><span className="client-account-kicker">حالة الطلب</span><h2>{statusText[questionnaire.status]?.[0] || "حالة الطلب"}</h2><p>{statusText[questionnaire.status]?.[1] || "تواصل مع الكوتش لمعرفة حالة طلبك."}</p><button className="client-account-refresh" type="button" onClick={() => setAttempt((value) => value + 1)}>تحديث الحالة ↻</button></section> : profile.accountStatus !== 1 && <section className="client-account-card"><span className="client-account-kicker">خطوتك الأولى</span><h2>احكيلنا عنك</h2><p>إجاباتك بتساعد الكوتش يجهز خطة تناسبك. لو السؤال لا ينطبق عليك، اكتب «لا يوجد».</p><form className="client-questionnaire" onSubmit={submit}>{questions.map(([name, label, type, min, max]) => <label key={name}><span>{label}{!optional.has(name) && " *"}</span><input type={type} value={answers[name]} onChange={(event) => setAnswers((current) => ({ ...current, [name]: event.target.value }))} min={min} max={max} step={type === "number" ? (integers.has(name) ? "1" : "any") : undefined} required={!optional.has(name)} maxLength={type === "text" ? 1000 : undefined} dir={type === "number" ? "ltr" : undefined}/></label>)}<button className="button" type="submit" disabled={busy}>{busy ? "جاري الإرسال..." : "إرسال الاستبيان ←"}</button></form></section>}
       <div className="client-account-nav" role="tablist" aria-label="أقسام الحساب">{[
+        ...((plan || questionnaire) ? [["overview", "الرئيسية"]] : []),
         ...((plan || questionnaire?.status === "accepted") ? [["plan", "خطتي"]] : []),
         ...((questionnaire || plan) ? [["progress", "تقدمي"], ["history", "السجل"], ["checkins", "تحديثاتي"]] : []),
         ["guide", "دليل التدريب"], ["profile", "حسابي"],
@@ -124,13 +126,14 @@ export default function ClientAccount() {
         else return;
         event.preventDefault(); tabs[next].focus(); tabs[next].click();
       }}>{label}</button>)}</div>
+      {(questionnaire || plan) && <div role="tabpanel" id="client-panel-overview" aria-labelledby="client-tab-overview" hidden={selectedTab !== "overview"}><TraineeOverview load={clientRequest} path="/progress/me/overview" revision={workoutRevision}/></div>}
       <div role="tabpanel" id="client-panel-plan" aria-labelledby="client-tab-plan" hidden={selectedTab !== "plan"}>
       {(questionnaire?.status === "accepted" || plan || profile.accountStatus === 1) && <section id="client-plan" className="client-account-card"><span className="client-account-kicker">رحلتك</span><h2>خطتك التدريبية</h2>{planError ? <><p role="alert">{planError}</p><button className="client-account-refresh" type="button" onClick={() => setAttempt((value) => value + 1)}>إعادة المحاولة</button></> : !plan ? <p>لا توجد خطة متاحة حالياً.</p> : <><h3>{plan.title}</h3><ClientWeekSelector value={planWeek} onChange={setPlanWeek}/>{plan.weekGoals?.[planWeek - 1] && <p>هدف الأسبوع: {plan.weekGoals[planWeek - 1]}</p>}{plan.days.filter((day) => (day.weekNumber || 1) === planWeek).length ? <div className="client-plan-grid">{plan.days.filter((day) => (day.weekNumber || 1) === planWeek).map((day) => <div className="client-plan-day" key={day.name}><h4>{day.name}</h4>{day.exercises.map((exercise, index) => <div className="client-plan-exercise" key={`${exercise.exerciseName}-${index}`}><div><strong dir="auto">{exercise.exerciseName || "تمرين غير متاح"}</strong>{exercise.exerciseDetails?.muscleGroup && <span dir="auto">{exercise.exerciseDetails.muscleGroup}</span>}{exercise.exerciseDetails?.equipment && <span dir="auto">{exercise.exerciseDetails.equipment}</span>}{exercise.exerciseDetails?.instructions && <ExerciseInstructions text={exercise.exerciseDetails.instructions}/>}<span>{exercise.sets} مجموعات × {exercise.repsGuidance || exercise.reps} تكرار</span>{exercise.rir && <span>RIR: {exercise.rir}</span>}{exercise.warmupSets && <span>التسخين: {exercise.warmupSets}</span>}{exercise.restGuidance && <span>الراحة: {exercise.restGuidance}</span>}{exercise.notes && <p dir="auto">{exercise.notes}</p>}</div>{safeVideo(exercise.exerciseDetails?.videoUrl) && <a href={safeVideo(exercise.exerciseDetails.videoUrl)} target="_blank" rel="noopener noreferrer">الفيديو ↗</a>}</div>)}</div>)}</div> : <p>لم تُضف أيام للخطة بعد.</p>}</>}</section>}
       {profile.accountStatus !== 1 && (plan || subscriptionError) && <ClientWorkout plan={plan ? { ...plan, days: plan.days.filter((day) => (day.weekNumber || 1) === planWeek) } : plan} weekNumber={planWeek} subscription={subscription} subscriptionError={subscriptionError} onComplete={() => setWorkoutRevision((value) => value + 1)} onRetry={() => setAttempt((value) => value + 1)}/>}
       </div>
       {(questionnaire || plan) && <ClientProgress plan={plan} workoutRevision={workoutRevision} activeTab={selectedTab}/>}
       <div role="tabpanel" id="client-panel-checkins" aria-labelledby="client-tab-checkins" hidden={selectedTab !== "checkins"}>
-      {(questionnaire || plan) && <ClientCheckIns canSubmit={profile.accountStatus !== 1 && subscription?.status === "active"}/>}
+      {(questionnaire || plan) && <ClientCheckIns canSubmit={profile.accountStatus !== 1 && subscription?.status === "active"} onUpdated={() => setWorkoutRevision((value) => value + 1)}/>}
       </div>
       <div role="tabpanel" id="client-panel-guide" aria-labelledby="client-tab-guide" hidden={selectedTab !== "guide"}><TrainingGuide/></div>
       <div role="tabpanel" id="client-panel-profile" aria-labelledby="client-tab-profile" hidden={selectedTab !== "profile"}>

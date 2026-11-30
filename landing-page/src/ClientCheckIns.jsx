@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { clearClientSession, clientRequest, isClientAuthError } from "./client-session";
 
-export default function ClientCheckIns({ canSubmit }) {
+export default function ClientCheckIns({ canSubmit, onUpdated }) {
   const [entries, setEntries] = useState(null);
   const [firstWeight, setFirstWeight] = useState(null);
   const [page, setPage] = useState(1);
@@ -21,7 +21,7 @@ export default function ClientCheckIns({ canSubmit }) {
     event.preventDefault(); setBusy(true); setError("");
     try {
       await clientRequest("/progress/check-ins", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ weightKg: Number(weight), ...(bodyFat !== "" ? { bodyFatPercent: Number(bodyFat) } : {}), ...(note.trim() ? { note: note.trim() } : {}) }) });
-      setWeight(""); setBodyFat(""); setNote(""); setPage(1); setRefresh((value) => value + 1);
+      setWeight(""); setBodyFat(""); setNote(""); setPage(1); setRefresh((value) => value + 1); onUpdated?.();
     } catch (err) { fail(err); } finally { setBusy(false); }
   }
   return <section id="client-checkins" className="client-account-card"><span className="client-account-kicker">متابعتك</span><h2>تحديثاتك للكوتش</h2><p>سجل وزنك وأضف ملاحظة عن تدريبك ليطلع عليها الكوتش.</p>

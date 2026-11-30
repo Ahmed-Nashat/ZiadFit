@@ -7,10 +7,43 @@ import { checkInModel } from "../../database/models/check-in.model.js";
 import { workoutModel } from "../../database/models/workout.model.js";
 import { trainingPlanModel } from "../../database/models/training-plan.model.js";
 import { exerciseModel } from "../../database/models/exercise.model.js";
+import { questionnaireModel } from "../../database/models/questionnaire.model.js";
+import { userModel } from "../../database/models/user.model.js";
 import { calculateWorkbookProgress } from "./workbook-progress.js";
 import type { ICheckIn } from "../../common/interface/check-in.interface.js";
 
 class ProgressService {
+  async getTraineeOverview(clientId: string) {
+    const id = new Types.ObjectId(clientId);
+    const [client, questionnaire, plan, summary, progress] = await Promise.all([
+      userModel.findOne({ _id: id, role: roleEnum.client }).select("firstName lastName DOB").lean(),
+      questionnaireModel.findOne({ clientId: id }).select("answers").lean(),
+      trainingPlanModel.findOne({ clientId: id }).select("createdBy cycleStartedAt createdAt").lean(),
+      this.getSummary(clientId),
+      this.getWorkbookProgress(clientId),
+    ]);
+    if (!client) throw new NotFoundException("Client not found");
+    const coach = plan ? await userModel.findById(plan.createdBy).select("firstName lastName").lean() : null;
+    const answers = questionnaire?.answers ?? null;
+    const startingWeightKg = answers?.weightKg ?? summary.firstWeightKg;
+    const currentWeightKg = summary.latestWeightKg ?? startingWeightKg;
+    const planned = progress.weeks.reduce((total, week) => total + week.plannedExercises, 0);
+    const completed = progress.weeks.reduce((total, week) => total + week.completedExercises, 0);
+    const birth = client.DOB ? new Date(client.DOB) : null;
+    const now = new Date();
+    const age = birth && Number.isFinite(birth.getTime()) ? now.getUTCFullYear() - birth.getUTCFullYear() - (now.getUTCMonth() < birth.getUTCMonth() || (now.getUTCMonth() === birth.getUTCMonth() && now.getUTCDate() < birth.getUTCDate()) ? 1 : 0) : null;
+    return {
+      name: `${client.firstName} ${client.lastName}`.trim(), age,
+      coachName: coach ? `${coach.firstName} ${coach.lastName}`.trim() : null,
+      cycleStartedAt: plan?.cycleStartedAt ?? plan?.createdAt ?? null,
+      answers,
+      startingWeightKg, currentWeightKg,
+      weightChangeKg: startingWeightKg != null && currentWeightKg != null ? Math.round((currentWeightKg - startingWeightKg) * 100) / 100 : null,
+      completedExercises: completed, plannedExercises: planned,
+      adherencePercent: planned ? Math.round(completed / planned * 100) : null,
+      weeks: progress.weeks.map((week) => ({ week: week.week, muscles: week.muscles })),
+    };
+  }
   async getCycles(clientId: string, coach = false) {
     if (coach) await this.getClient(clientId);
     const plan = await trainingPlanModel.findOne({ clientId: new Types.ObjectId(clientId) }).lean();
