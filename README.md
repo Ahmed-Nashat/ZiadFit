@@ -15,7 +15,7 @@ A full-stack fitness coaching platform for managing personalized workout plans, 
 
 | Frontend | Backend | Database | Caching | Hosting |
 |---|---|---|---|---|
-| React + Tailwind CSS | Node.js + Express | MongoDB Atlas | Redis | Cloudflare |
+| React + Tailwind CSS | Node.js + Express | MongoDB Atlas | Redis | Vercel |
 
 ## System Architecture
 
