@@ -31,4 +31,4 @@ A full-stack fitness coaching platform for managing personalized workout plans, 
 
 ---
 
-**Developed by:** [Ahmed Nashaat]https://ahmednashaat-steel.vercel.app/
+**Developed by:** [Ahmed Nashaat](https://ahmednashaat-steel.vercel.app/)
