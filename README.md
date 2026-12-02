@@ -28,3 +28,7 @@ A full-stack fitness coaching platform for managing personalized workout plans, 
 ---
 
 **Coach Ziad — Train Hard. Track Everything.**
+
+---
+
+**Developed by:** [Ahmed Nashaat](https://www.linkedin.com/in/ahmed-nashaat-b0ab08374/)
